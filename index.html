@@ -8,6 +8,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>LEGACYMAKERS_WEBKAS</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/jpeg" href="logoapk.jpeg" />
+  <link rel="apple-touch-icon" href="logoapk.jpeg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -37,9 +39,7 @@
   <header class="sticky top-0 z-30 glass-card border-b border-sky-500/20 px-4 py-3">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center font-extrabold text-slate-950 text-base shadow-lg shadow-sky-500/25">
-          LM
-        </div>
+        <img src="logoapk.jpeg" alt="LM" class="w-10 h-10 rounded-xl object-cover border border-sky-400/40 shadow-lg shadow-sky-500/25" />
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="font-extrabold text-sm tracking-wide text-white">LEGACYMAKERS_WEBKAS</h1>
@@ -160,19 +160,20 @@
       </div>
     </section>
 
-    <!-- PAGE 3: PENGAJUAN PEMBAYARAN (>15 ANGGOTA) -->
+    <!-- PAGE 3: PENGAJUAN PEMBAYARAN -->
     <section id="page-bayar" class="hidden space-y-4">
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <div>
           <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
           <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Anggota dapat mengirim laporan bayar kas untuk diverifikasi oleh 7 Admin.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Saat disetujui Admin, saldo otomatis bertambah &amp; tunggakan otomatis berkurang.</p>
         </div>
         <form onsubmit="submitPayment(event)" class="space-y-3">
           <div>
-            <label class="text-xs text-slate-300 font-semibold">Nama / Username Anggota</label>
-            <input id="payName" required type="text" placeholder="Contoh: abee legacy"
+            <label class="text-xs text-slate-300 font-semibold">Nama / @Username Anggota</label>
+            <input id="payName" required type="text" list="memberSuggestions" placeholder="Contoh: JASON_CLAUS atau @JASON"
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+            <datalist id="memberSuggestions"></datalist>
           </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Nominal Setoran (UIC)</label>
@@ -201,7 +202,7 @@
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">MENU ANGGOTA</p>
         <h2 class="text-lg font-extrabold text-white">Pengaturan & Akses 7 Admin</h2>
-        <p class="text-xs text-slate-400">Hanya 7 pengurus terdaftar yang dapat mengubah saldo, menambah/menghapus anggota, dan menyetujui kas.</p>
+        <p class="text-xs text-slate-400">Setiap slot pengurus memiliki password terpisah. Pengurus hanya dapat mengubah password slot miliknya sendiri (kecuali Leader).</p>
 
         <div id="adminSlotsList" class="space-y-2.5 pt-1"></div>
 
@@ -213,7 +214,7 @@
 
   </main>
 
-  <!-- BOTTOM NAVIGATION (MOBILE THUMB-FRIENDLY) -->
+  <!-- BOTTOM NAVIGATION -->
   <nav class="fixed bottom-0 inset-x-0 z-30 glass-card border-t border-sky-500/25 bottom-nav">
     <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
       <button onclick="switchTab('anggota')" id="nav-anggota" class="flex flex-col items-center justify-center gap-1 text-sky-400 font-bold text-[11px]">
@@ -260,6 +261,41 @@
     </div>
   </div>
 
+  <!-- MODAL UBAH PASSWORD TERPISAH PER SLOT -->
+  <div id="slotPassModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-3 border border-sky-400/30">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="slotPassTitle" class="text-base font-extrabold text-white">Ubah Password Slot</h3>
+          <p id="slotPassSubtitle" class="text-[11px] text-sky-300/80">Password terpisah untuk slot ini saja</p>
+        </div>
+        <button onclick="closeModal('slotPassModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <input type="hidden" id="editPassSlotId" />
+      <div class="space-y-2.5">
+        <div>
+          <label class="text-xs text-slate-300 font-semibold">Password Lama Slot Ini</label>
+          <input id="oldSlotPassInput" type="password" placeholder="Masukkan password lama..."
+            class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 font-semibold">Password Baru (Min. 4 karakter)</label>
+          <input id="newSlotPassInput" type="password" placeholder="Masukkan password baru..."
+            class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 font-semibold">Konfirmasi Password Baru</label>
+          <input id="confirmSlotPassInput" type="password" placeholder="Ketik ulang password baru..."
+            class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white" />
+        </div>
+        <p id="slotPassError" class="hidden text-xs text-rose-400 font-semibold"></p>
+        <button onclick="saveSlotPassword()" class="w-full min-h-[46px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm">
+          Simpan Password Baru
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL TAMBAH / EDIT ANGGOTA -->
   <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-3 border border-sky-400/30">
@@ -269,7 +305,7 @@
       </div>
       <form onsubmit="saveMember(event)" class="space-y-3">
         <input type="hidden" id="editMemberId" />
-        <input id="mName" required type="text" placeholder="Nama Lengkap (contoh: abee legacy)" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+        <input id="mName" required type="text" placeholder="Nama Lengkap (contoh: JASON_CLAUS)" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
         <div class="grid grid-cols-2 gap-2">
           <input id="mUser" required type="text" placeholder="@username" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           <input id="mPhone" type="text" placeholder="Nomor HP" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
@@ -326,25 +362,22 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, getDocs, query, orderBy
+      onSnapshot, getDocs, query, orderBy, runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // TEMPEL KONFIGURASI FIREBASE PROJECT KAMU DI BAWAH INI:
-    // =========================================================================
- const firebaseConfig = {
-  apiKey: "AIzaSyCKwbWN6WtHTk9N2hPHBgh5OrF3K6ENB4A",
-  authDomain: "webkas-31a45.firebaseapp.com",
-  projectId: "webkas-31a45",
-  storageBucket: "webkas-31a45.firebasestorage.app",
-  messagingSenderId: "648238994374",
-  appId: "1:648238994374:web:2bd20c7d559af6d52d98c7"
-};
+    const firebaseConfig = {
+      apiKey: "AIzaSyCKwbWN6WtHTk9N2hPHBgh5OrF3K6ENB4A",
+      authDomain: "webkas-31a45.firebaseapp.com",
+      projectId: "webkas-31a45",
+      storageBucket: "webkas-31a45.firebasestorage.app",
+      messagingSenderId: "648238994374",
+      appId: "1:648238994374:web:2bd20c7d559af6d52d98c7"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Default 7 Admin Slots
+    // Default 7 Admin Slots (masing-masing terpisah)
     const DEFAULT_ADMINS = [
       { id: "slot_1", slot: 1, role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
       { id: "slot_2", slot: 2, role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
@@ -392,6 +425,13 @@
 
     onSnapshot(collection(db, "admin_slots"), (snap) => {
       state.admins = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.slot - b.slot);
+      if (state.currentAdmin) {
+        const updatedSelf = state.admins.find(a => a.id === state.currentAdmin.id);
+        if (updatedSelf) {
+          state.currentAdmin = updatedSelf;
+          localStorage.setItem("lm_active_admin", JSON.stringify(updatedSelf));
+        }
+      }
       renderAdminSlots();
     });
 
@@ -399,6 +439,7 @@
       state.members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       window.renderMembers();
       renderAnalytics();
+      updateMemberSuggestions();
     });
 
     onSnapshot(query(collection(db, "transactions"), orderBy("createdAt", "desc")), (snap) => {
@@ -412,6 +453,14 @@
     });
 
     const formatUIC = (num) => Number(num || 0).toLocaleString("id-ID") + " UIC";
+
+    function updateMemberSuggestions() {
+      const dl = document.getElementById("memberSuggestions");
+      if (!dl) return;
+      dl.innerHTML = state.members
+        .map(m => `<option value="${m.name}">${m.username} (Tunggakan: ${formatUIC(m.arrears)})</option>`)
+        .join("");
+    }
 
     function updateAuthUI() {
       const isAdmin = Boolean(state.currentAdmin);
@@ -487,8 +536,13 @@
     function renderAnalytics() {
       const totalMemberBalance = state.members.reduce((s, m) => s + Number(m.balance || 0), 0);
       const totalArrears = state.members.reduce((s, m) => s + Number(m.arrears || 0), 0);
-      const txIncome = state.transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
-      const txExpense = state.transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+      // Kecualikan isMemberDeposit agar tidak terhitung ganda dengan saldo anggota
+      const txIncome = state.transactions
+        .filter(t => t.type === "income" && !t.isMemberDeposit)
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
+      const txExpense = state.transactions
+        .filter(t => t.type === "expense")
+        .reduce((s, t) => s + Number(t.amount || 0), 0);
 
       const totalIncome = totalMemberBalance + txIncome;
       const netCash = Math.max(0, totalIncome - txExpense);
@@ -534,8 +588,8 @@
               }">${s.status}</span>
             </div>
             ${isAdmin && s.status === 'Menunggu' ? `
-              <button onclick="approveSubmission('${s.id}', '${s.name}', ${s.amount})" class="w-full py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
-                ✓ Setujui & Tambahkan ke Kas
+              <button onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount})" class="w-full py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
+                ✓ Setujui, Tambah Saldo &amp; Kurangi Tunggakan
               </button>
             ` : ''}
           </div>
@@ -548,19 +602,24 @@
       select.innerHTML = state.admins.map(a => `<option value="${a.id}">Slot ${a.slot} — ${a.role}</option>`).join("");
 
       const isAdmin = Boolean(state.currentAdmin);
-      document.getElementById("adminSlotsList").innerHTML = state.admins.map(a => `
-        <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/20 flex items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-extrabold text-white">Slot ${a.slot} · ${a.role}</p>
-            <p class="text-[11px] text-slate-400">${a.name}</p>
+      const activeSlotId = state.currentAdmin?.id;
+
+      document.getElementById("adminSlotsList").innerHTML = state.admins.map(a => {
+        const canEditSlot = isAdmin && (activeSlotId === "slot_1" || activeSlotId === a.id);
+        return `
+          <div class="bg-[#080F24] p-3 rounded-xl border ${activeSlotId === a.id ? 'border-sky-400/50' : 'border-sky-500/20'} flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-extrabold text-white">Slot ${a.slot} · ${a.role}</p>
+              <p class="text-[11px] text-slate-400">${a.name}</p>
+            </div>
+            ${canEditSlot ? `
+              <button onclick="openSlotPasswordModal('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-bold">
+                Ubah Password
+              </button>
+            ` : `<span class="text-[10px] text-slate-500 font-semibold">${isAdmin ? 'Slot Lain' : 'Terkunci'}</span>`}
           </div>
-          ${isAdmin ? `
-            <button onclick="changeSlotPassword('${a.id}', '${a.role}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-[11px] font-bold">
-              Ubah Password
-            </button>
-          ` : `<span class="text-[10px] text-slate-500 font-semibold">Terkunci</span>`}
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     window.switchTab = (tab) => {
@@ -600,11 +659,55 @@
       updateAuthUI();
     };
 
-    window.changeSlotPassword = async (slotId, role) => {
-      const newPass = prompt(`Masukkan password baru untuk ${role}:`);
-      if (!newPass || newPass.trim().length < 6) return alert("Password minimal 6 karakter.");
-      await updateDoc(doc(db, "admin_slots", slotId), { pass: newPass.trim() });
-      alert("Password berhasil diperbarui di database!");
+    // Modal Ubah Password Terpisah per Slot
+    window.openSlotPasswordModal = (slotId) => {
+      if (!state.currentAdmin) return;
+      const targetSlot = state.admins.find(a => a.id === slotId);
+      if (!targetSlot) return;
+
+      if (state.currentAdmin.id !== "slot_1" && state.currentAdmin.id !== slotId) {
+        return alert(`Akses ditolak! Anda login sebagai ${state.currentAdmin.role}, hanya bisa mengubah password slot Anda sendiri.`);
+      }
+
+      document.getElementById("editPassSlotId").value = slotId;
+      document.getElementById("slotPassTitle").textContent = `Ubah Password · ${targetSlot.role}`;
+      document.getElementById("slotPassSubtitle").textContent = `${targetSlot.name} (Terpisah dari slot lainnya)`;
+      document.getElementById("oldSlotPassInput").value = "";
+      document.getElementById("newSlotPassInput").value = "";
+      document.getElementById("confirmSlotPassInput").value = "";
+      document.getElementById("slotPassError").classList.add("hidden");
+      document.getElementById("slotPassModal").classList.remove("hidden");
+    };
+
+    window.saveSlotPassword = async () => {
+      const slotId = document.getElementById("editPassSlotId").value;
+      const oldPass = document.getElementById("oldSlotPassInput").value.trim();
+      const newPass = document.getElementById("newSlotPassInput").value.trim();
+      const confirmPass = document.getElementById("confirmSlotPassInput").value.trim();
+      const errEl = document.getElementById("slotPassError");
+
+      const targetSlot = state.admins.find(a => a.id === slotId);
+      if (!targetSlot) return;
+
+      if (oldPass !== targetSlot.pass) {
+        errEl.textContent = "Password lama slot ini tidak sesuai!";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (newPass.length < 4) {
+        errEl.textContent = "Password baru minimal 4 karakter.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      if (newPass !== confirmPass) {
+        errEl.textContent = "Konfirmasi password baru tidak cocok.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      await updateDoc(doc(db, "admin_slots", slotId), { pass: newPass });
+      closeModal("slotPassModal");
+      alert(`Password khusus untuk ${targetSlot.name} berhasil diperbarui!`);
     };
 
     window.openAddMemberModal = () => {
@@ -689,16 +792,64 @@
       alert("Pengajuan pembayaran terkirim ke database!");
     };
 
+    // Setujui Pembayaran: Otomatis Kurangi Tunggakan & Tambah Saldo Anggota
     window.approveSubmission = async (id, name, amount) => {
       if (!state.currentAdmin) return;
-      await updateDoc(doc(db, "submissions", id), { status: "Disetujui" });
-      await addDoc(collection(db, "transactions"), {
-        type: "income",
-        title: `Setoran Kas (${name})`,
-        amount: Number(amount),
-        by: state.currentAdmin.role,
-        createdAt: Date.now()
+      const bayar = Number(amount || 0);
+      const keyword = name.trim().toLowerCase();
+
+      const matchedMember = state.members.find(m =>
+        m.name.trim().toLowerCase() === keyword ||
+        m.username.trim().toLowerCase() === keyword ||
+        m.username.trim().toLowerCase() === `@${keyword.replace(/^@/, "")}`
+      );
+
+      await runTransaction(db, async (transaction) => {
+        const subRef = doc(db, "submissions", id);
+        let memberSnap = null;
+        let memberRef = null;
+
+        if (matchedMember) {
+          memberRef = doc(db, "members", matchedMember.id);
+          memberSnap = await transaction.get(memberRef);
+        }
+
+        transaction.update(subRef, {
+          status: "Disetujui",
+          approvedBy: state.currentAdmin.role,
+          approvedAt: Date.now()
+        });
+
+        const hasMember = Boolean(memberSnap && memberSnap.exists());
+
+        if (hasMember) {
+          const mData = memberSnap.data();
+          const oldArrears = Number(mData.arrears || 0);
+          const oldBalance = Number(mData.balance || 0);
+          const newArrears = Math.max(0, oldArrears - bayar);
+          const newBalance = oldBalance + bayar;
+
+          transaction.update(memberRef, {
+            arrears: newArrears,
+            balance: newBalance,
+            updatedAt: Date.now()
+          });
+        }
+
+        const txRef = doc(collection(db, "transactions"));
+        transaction.set(txRef, {
+          type: "income",
+          title: `Setoran Kas (${name})`,
+          amount: bayar,
+          isMemberDeposit: hasMember,
+          by: state.currentAdmin.role,
+          createdAt: Date.now()
+        });
       });
+
+      if (!matchedMember) {
+        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga tunggakan individu belum terpotong otomatis.`);
+      }
     };
 
     window.exportCSV = () => {
