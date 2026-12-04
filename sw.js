@@ -1,10 +1,9 @@
-const CACHE_NAME = "lm-webkas-v3";
+const CACHE_NAME = "lm-webkas-v4";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "./manifest.json",
   "./logoapk.jpeg"
-  "./logoapk.jpg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -30,6 +29,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = event.request.url;
 
+  // Bypass cache untuk Firebase Firestore & Google APIs agar data real-time selalu sinkron
   if (
     url.includes("firestore.googleapis.com") ||
     url.includes("googleapis.com") ||
