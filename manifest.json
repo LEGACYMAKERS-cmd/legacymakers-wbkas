@@ -1,7 +1,7 @@
 {
   "name": "LEGACYMAKERS_WEBKAS",
   "short_name": "LM WEBKAS",
-  "description": "Catatan Kas Keluarga Legacy Makers - Admin &amp; Mode Lihat",
+  "description": "Catatan Kas Keluarga Legacy Makers - Admin & Mode Lihat",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,9 +10,9 @@
   "theme_color": "#0A1128",
   "icons": [
     {
-      "src": "./logoapk.jpg",
+      "src": "./logoapk.jpeg",
       "sizes": "192x192",
-      "type": "image/jpg",
+      "type": "image/jpeg",
       "purpose": "any"
     },
     {
