@@ -1,7 +1,7 @@
 {
   "name": "LEGACYMAKERS_WEBKAS",
   "short_name": "LM WEBKAS",
-  "description": "Catatan Kas Keluarga Legacy Makers — Admin & Mode Lihat Anggota",
+  "description": "Catatan Kas Keluarga Legacy Makers - Admin & Mode Lihat",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
