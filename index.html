@@ -8,8 +8,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>LEGACYMAKERS_WEBKAS</title>
   <link rel="manifest" href="manifest.json" />
-   <link rel="icon" type="image/jpg" href="logoapk.jpg" />
-  <link rel="apple-touch-icon" href="logoapk.jpg" />
   <link rel="icon" type="image/jpeg" href="logoapk.jpeg" />
   <link rel="apple-touch-icon" href="logoapk.jpeg" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -118,20 +116,25 @@
     <!-- PAGE 2: DIAGRAM TOTAL KAS -->
     <section id="page-diagram" class="hidden space-y-4">
       <div class="glass-card rounded-2xl p-4 space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div>
             <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">STATISTIK REAL-TIME</p>
             <h2 class="text-lg font-extrabold text-white">Diagram Total Kas</h2>
           </div>
-          <button id="btnAddTx" onclick="openTxModal()" class="hidden px-3 py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs active:scale-95">
-            + Catat Kas
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="btnResetDiagram" onclick="resetDiagramKas()" class="hidden px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold text-xs active:scale-95 transition">
+              🔄 Atur Ulang
+            </button>
+            <button id="btnAddTx" onclick="openTxModal()" class="hidden px-3 py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs active:scale-95 transition">
+              + Catat Kas
+            </button>
+          </div>
         </div>
 
         <!-- Donut Chart -->
         <div class="flex flex-col items-center py-2">
           <div id="donutChart" class="w-48 h-48 rounded-full flex items-center justify-center relative shadow-inner"
-            style="background: conic-gradient(#38BDF8 0% 65%, #2563EB 65% 85%, #F43F5E 85% 100%);">
+            style="background: conic-gradient(#1E293B 0% 100%);">
             <div class="w-[138px] h-[138px] rounded-full bg-[#0A1128] flex flex-col items-center justify-center text-center px-2 border border-sky-500/20">
               <span id="netCashDisplay" class="text-base font-extrabold text-white">0 UIC</span>
               <span class="text-[11px] text-sky-300/80 font-medium">Total Kas Bersih</span>
@@ -157,7 +160,12 @@
 
       <!-- Recent Transactions -->
       <div class="glass-card rounded-2xl p-4 space-y-3">
-        <h3 class="text-sm font-extrabold text-white">Histori Kas Terbaru</h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-white">Histori Kas Terbaru</h3>
+          <button id="btnClearTx" onclick="clearTransactionHistory()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-[11px] active:scale-95 transition">
+            🗑️ Bersihkan Histori
+          </button>
+        </div>
         <div id="txList" class="space-y-2 text-xs"></div>
       </div>
     </section>
@@ -194,16 +202,52 @@
       </div>
 
       <div class="glass-card rounded-2xl p-4 space-y-3">
-        <h3 class="text-sm font-extrabold text-white">Riwayat Pengajuan Anggota</h3>
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold text-white">Riwayat Pengajuan Anggota</h3>
+          <button id="btnClearSubmissions" onclick="clearSubmissionHistory()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-[11px] active:scale-95 transition">
+            🗑️ Bersihkan Riwayat
+          </button>
+        </div>
         <div id="submissionList" class="space-y-2.5 text-xs"></div>
       </div>
     </section>
 
-    <!-- PAGE 4: MENU ANGGOTA & KELOLA 7 ADMIN -->
+    <!-- PAGE 4: PENGUMUMAN RESMI (KHUSUS ADMIN) & KELOLA 7 ADMIN -->
     <section id="page-menu" class="hidden space-y-4">
+      <!-- PENGUMUMAN RESMI / INFORMASI (KHUSUS ADMIN SAJA) -->
+      <div id="officialInfoSection" class="hidden glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">📢 PENGUMUMAN RESMI (KHUSUS ADMIN)</p>
+            <h2 class="text-lg font-extrabold text-white">Informasi</h2>
+          </div>
+          <span id="infoCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            0 informasi
+          </span>
+        </div>
+
+        <!-- Form Tulis Informasi -->
+        <form id="infoFormCard" onsubmit="submitAnnouncement(event)" class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3 space-y-2.5">
+          <label class="text-xs font-bold text-slate-200 block">Tulis informasi</label>
+          <textarea id="infoTextInput" oninput="updateInfoCharCount()" maxlength="2000" rows="4" required
+            placeholder="Tulis informasi khusus pengurus / catatan internal admin..."
+            class="w-full p-3 rounded-xl bg-[#050A18] border border-sky-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 resize-none"></textarea>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span id="infoCharCount">0/2000 karakter · hanya dapat diakses oleh 7 Admin</span>
+          </div>
+          <button type="submit" class="w-full min-h-[44px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20 active:scale-95 transition">
+            <span>📢</span> Kirim informasi
+          </button>
+        </form>
+
+        <!-- Daftar Pengumuman Resmi -->
+        <div id="announcementsList" class="space-y-3"></div>
+      </div>
+
+      <!-- PENGATURAN & AKSES 7 ADMIN -->
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">MENU ANGGOTA</p>
-        <h2 class="text-lg font-extrabold text-white">Pengaturan & Akses 7 Admin</h2>
+        <h2 class="text-lg font-extrabold text-white">Pengaturan &amp; Akses 7 Admin</h2>
         <p class="text-xs text-slate-400">Setiap slot pengurus memiliki password terpisah. Pengurus hanya dapat mengubah password slot miliknya sendiri (kecuali Leader).</p>
 
         <div id="adminSlotsList" class="space-y-2.5 pt-1"></div>
@@ -364,7 +408,7 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
       getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
-      onSnapshot, getDocs, query, orderBy, runTransaction
+      onSnapshot, getDocs, query, orderBy, runTransaction, writeBatch
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -379,7 +423,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Default 7 Admin Slots (masing-masing terpisah)
     const DEFAULT_ADMINS = [
       { id: "slot_1", slot: 1, role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
       { id: "slot_2", slot: 2, role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
@@ -395,6 +438,7 @@
       members: [],
       transactions: [],
       submissions: [],
+      announcements: [],
       currentAdmin: JSON.parse(localStorage.getItem("lm_active_admin") || "null")
     };
 
@@ -454,7 +498,28 @@
       renderSubmissions();
     });
 
+    onSnapshot(query(collection(db, "announcements"), orderBy("createdAt", "desc")), (snap) => {
+      state.announcements = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAnnouncements();
+    });
+
     const formatUIC = (num) => Number(num || 0).toLocaleString("id-ID") + " UIC";
+
+    function formatIndoDateTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      const tgl = d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+      const jam = d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+      return `${tgl}, ${jam}`;
+    }
+
+    function escapeHTML(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function updateMemberSuggestions() {
       const dl = document.getElementById("memberSuggestions");
@@ -474,10 +539,83 @@
       document.getElementById("btnAddMember").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnHintView").classList.toggle("hidden", isAdmin);
       document.getElementById("btnAddTx").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnResetDiagram").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnClearTx").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnClearSubmissions").classList.toggle("hidden", !isAdmin);
+      document.getElementById("officialInfoSection").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnLogoutAdmin").classList.toggle("hidden", !isAdmin);
+
       window.renderMembers();
       renderSubmissions();
+      renderAnnouncements();
       renderAdminSlots();
+    }
+
+    // PENGUMUMAN RESMI / INFORMASI (KHUSUS ADMIN)
+    window.updateInfoCharCount = () => {
+      const len = (document.getElementById("infoTextInput").value || "").length;
+      document.getElementById("infoCharCount").textContent = `${len}/2000 karakter · hanya dapat diakses oleh 7 Admin`;
+    };
+
+    window.submitAnnouncement = async (e) => {
+      e.preventDefault();
+      if (!state.currentAdmin) return;
+      const text = document.getElementById("infoTextInput").value.trim();
+      if (!text) return;
+
+      await addDoc(collection(db, "announcements"), {
+        message: text,
+        author: `admin_${state.currentAdmin.role.toLowerCase().replace(/\s+/g, "_")}`,
+        authorRole: state.currentAdmin.role,
+        createdAt: Date.now()
+      });
+
+      document.getElementById("infoTextInput").value = "";
+      window.updateInfoCharCount();
+    };
+
+    window.deleteAnnouncement = async (id) => {
+      if (!state.currentAdmin) return;
+      if (confirm("Hapus pengumuman resmi ini?")) {
+        await deleteDoc(doc(db, "announcements", id));
+      }
+    };
+
+    function renderAnnouncements() {
+      const isAdmin = Boolean(state.currentAdmin);
+      if (!isAdmin) {
+        document.getElementById("announcementsList").innerHTML = "";
+        return;
+      }
+
+      document.getElementById("infoCountBadge").textContent = `${state.announcements.length} informasi`;
+
+      const listEl = document.getElementById("announcementsList");
+      if (!state.announcements.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4 bg-[#080F24] rounded-xl border border-sky-500/15">Belum ada pengumuman resmi.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = state.announcements.map(item => `
+        <div class="rounded-2xl bg-[#080F24] border border-sky-500/20 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-base">
+                📢
+              </div>
+              <div>
+                <p class="text-xs font-extrabold text-white">${escapeHTML(item.author || "admin_legacymakers")}</p>
+                <p class="text-[10px] text-slate-400">${formatIndoDateTime(item.createdAt)}</p>
+              </div>
+            </div>
+            <button onclick="deleteAnnouncement('${item.id}')" title="Hapus informasi"
+              class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 flex items-center justify-center text-xs active:scale-95 transition">
+              🗑️
+            </button>
+          </div>
+          <p class="text-xs text-slate-100 whitespace-pre-line leading-relaxed">${escapeHTML(item.message)}</p>
+        </div>
+      `).join("");
     }
 
     window.renderMembers = () => {
@@ -538,7 +676,6 @@
     function renderAnalytics() {
       const totalMemberBalance = state.members.reduce((s, m) => s + Number(m.balance || 0), 0);
       const totalArrears = state.members.reduce((s, m) => s + Number(m.arrears || 0), 0);
-      // Kecualikan isMemberDeposit agar tidak terhitung ganda dengan saldo anggota
       const txIncome = state.transactions
         .filter(t => t.type === "income" && !t.isMemberDeposit)
         .reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -548,17 +685,21 @@
 
       const totalIncome = totalMemberBalance + txIncome;
       const netCash = Math.max(0, totalIncome - txExpense);
-      const totalAll = Math.max(1, totalIncome + txExpense + totalArrears);
-
-      const pInc = Math.round((totalIncome / totalAll) * 100);
-      const pExp = Math.round((txExpense / totalAll) * 100);
+      const sumAll = totalIncome + txExpense + totalArrears;
 
       document.getElementById("netCashDisplay").textContent = formatUIC(netCash);
       document.getElementById("incomeLegend").textContent = formatUIC(totalIncome);
       document.getElementById("expenseLegend").textContent = formatUIC(txExpense);
       document.getElementById("arrearsLegend").textContent = formatUIC(totalArrears);
-      document.getElementById("donutChart").style.background =
-        `conic-gradient(#38BDF8 0% ${pInc}%, #2563EB ${pInc}% ${pInc + pExp}%, #F43F5E ${pInc + pExp}% 100%)`;
+
+      if (sumAll === 0) {
+        document.getElementById("donutChart").style.background = `conic-gradient(#1E293B 0% 100%)`;
+      } else {
+        const pInc = Math.round((totalIncome / sumAll) * 100);
+        const pExp = Math.round((txExpense / sumAll) * 100);
+        document.getElementById("donutChart").style.background =
+          `conic-gradient(#38BDF8 0% ${pInc}%, #2563EB ${pInc}% ${pInc + pExp}%, #F43F5E ${pInc + pExp}% 100%)`;
+      }
 
       document.getElementById("txList").innerHTML = state.transactions.length
         ? state.transactions.map(t => `
@@ -661,7 +802,6 @@
       updateAuthUI();
     };
 
-    // Modal Ubah Password Terpisah per Slot
     window.openSlotPasswordModal = (slotId) => {
       if (!state.currentAdmin) return;
       const targetSlot = state.admins.find(a => a.id === slotId);
@@ -794,7 +934,6 @@
       alert("Pengajuan pembayaran terkirim ke database!");
     };
 
-    // Setujui Pembayaran: Otomatis Kurangi Tunggakan & Tambah Saldo Anggota
     window.approveSubmission = async (id, name, amount) => {
       if (!state.currentAdmin) return;
       const bayar = Number(amount || 0);
@@ -852,6 +991,57 @@
       if (!matchedMember) {
         alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga tunggakan individu belum terpotong otomatis.`);
       }
+    };
+
+    window.resetDiagramKas = async () => {
+      if (!state.currentAdmin) return;
+      const konfirmasi = confirm(
+        "Atur ulang Diagram Total Kas ke 0 UIC?\n\n" +
+        "• Semua catatan Pemasukan & Pengeluaran akan dihapus\n" +
+        "• Saldo kas seluruh anggota akan direset menjadi 0 UIC\n" +
+        "• Data anggota & tunggakan tetap tersimpan"
+      );
+      if (!konfirmasi) return;
+
+      const batch = writeBatch(db);
+      state.transactions.forEach((t) => {
+        batch.delete(doc(db, "transactions", t.id));
+      });
+      state.members.forEach((m) => {
+        batch.update(doc(db, "members", m.id), {
+          balance: 0,
+          updatedAt: Date.now()
+        });
+      });
+
+      await batch.commit();
+      alert("Diagram Total Kas berhasil diatur ulang ke 0 UIC!");
+    };
+
+    window.clearTransactionHistory = async () => {
+      if (!state.currentAdmin) return;
+      if (state.transactions.length === 0) return alert("Histori kas sudah kosong.");
+      if (!confirm(`Hapus semua (${state.transactions.length}) catatan di Histori Kas Terbaru? Saldo & tunggakan anggota tidak berubah.`)) return;
+
+      const batch = writeBatch(db);
+      state.transactions.forEach((t) => {
+        batch.delete(doc(db, "transactions", t.id));
+      });
+      await batch.commit();
+      alert("Histori kas berhasil dibersihkan!");
+    };
+
+    window.clearSubmissionHistory = async () => {
+      if (!state.currentAdmin) return;
+      if (state.submissions.length === 0) return alert("Riwayat pengajuan sudah kosong.");
+      if (!confirm(`Hapus semua (${state.submissions.length}) riwayat pengajuan pembayaran?`)) return;
+
+      const batch = writeBatch(db);
+      state.submissions.forEach((s) => {
+        batch.delete(doc(db, "submissions", s.id));
+      });
+      await batch.commit();
+      alert("Riwayat pengajuan berhasil dibersihkan!");
     };
 
     window.exportCSV = () => {
