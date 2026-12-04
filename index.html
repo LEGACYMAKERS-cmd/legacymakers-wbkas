@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A1128" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>LEGACYMAKERS_WEBKAS</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #0A1128;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(37, 99, 235, 0.18), transparent 42%);
+      color: #F8FAFC;
+      padding-bottom: calc(86px + env(safe-area-inset-bottom));
+      overscroll-behavior-y: contain;
+    }
+    .glass-card {
+      background: rgba(17, 28, 58, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.18);
+    }
+    input, select, textarea { font-size: 16px !important; }
+    .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500 selection:text-white">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 glass-card border-b border-sky-500/20 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center font-extrabold text-slate-950 text-base shadow-lg shadow-sky-500/25">
+          LM
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-extrabold text-sm tracking-wide text-white">LEGACYMAKERS_WEBKAS</h1>
+            <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" title="Menghubungkan Database..."></span>
+          </div>
+          <p class="text-[10px] tracking-wider text-sky-300/80 uppercase font-semibold">LEGACYMAKERS FAMILY · KAS KELUARGA</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="roleBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800/90 text-sky-300 border border-sky-500/30">
+          Mode Lihat
+        </span>
+        <button onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition active:scale-95">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- PAGE 1: MANAJEMEN ANGGOTA -->
+    <section id="page-anggota" class="space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">ADMIN · MASTER DATA</p>
+            <h2 class="text-lg font-extrabold text-white">Manajemen Anggota</h2>
+          </div>
+          <span id="totalMembersBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            0 anggota
+          </span>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportCSV()" class="min-h-[44px] rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-sky-500/25 text-xs font-bold text-sky-300 flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>📥</span> Ekspor CSV
+          </button>
+          <button id="btnAddMember" onclick="openAddMemberModal()" class="hidden min-h-[44px] rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-extrabold text-slate-950 flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20 active:scale-95 transition">
+            <span>➕</span> Tambah Anggota
+          </button>
+          <button id="btnHintView" onclick="openAuthModal()" class="min-h-[44px] rounded-xl bg-blue-950/80 border border-sky-400/30 text-xs font-bold text-sky-300 flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>🔐</span> Login 7 Admin
+          </button>
+        </div>
+
+        <!-- Search -->
+        <div>
+          <input id="searchInput" oninput="renderMembers()" type="text" placeholder="Cari nama, @username, atau nomor HP..."
+            class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3">
+            <p class="text-[11px] text-slate-400 font-medium">Total tunggakan KAS</p>
+            <p id="totalArrearsText" class="text-lg font-extrabold text-rose-400 mt-0.5">0 UIC</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Seluruh anggota aktif</p>
+          </div>
+          <div class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3">
+            <p class="text-[11px] text-slate-400 font-medium">Tunggakan ≥ 7.000 UIC</p>
+            <p id="highArrearsCount" class="text-lg font-extrabold text-amber-400 mt-0.5">0</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Ditampilkan lebih dahulu</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Member List -->
+      <div id="memberList" class="space-y-3"></div>
+    </section>
+
+    <!-- PAGE 2: DIAGRAM TOTAL KAS -->
+    <section id="page-diagram" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">STATISTIK REAL-TIME</p>
+            <h2 class="text-lg font-extrabold text-white">Diagram Total Kas</h2>
+          </div>
+          <button id="btnAddTx" onclick="openTxModal()" class="hidden px-3 py-2 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs active:scale-95">
+            + Catat Kas
+          </button>
+        </div>
+
+        <!-- Donut Chart -->
+        <div class="flex flex-col items-center py-2">
+          <div id="donutChart" class="w-48 h-48 rounded-full flex items-center justify-center relative shadow-inner"
+            style="background: conic-gradient(#38BDF8 0% 65%, #2563EB 65% 85%, #F43F5E 85% 100%);">
+            <div class="w-[138px] h-[138px] rounded-full bg-[#0A1128] flex flex-col items-center justify-center text-center px-2 border border-sky-500/20">
+              <span id="netCashDisplay" class="text-base font-extrabold text-white">0 UIC</span>
+              <span class="text-[11px] text-sky-300/80 font-medium">Total Kas Bersih</span>
+            </div>
+          </div>
+
+          <div class="w-full mt-4 space-y-2 text-xs">
+            <div class="flex items-center justify-between bg-[#080F24] px-3 py-2 rounded-xl border border-sky-500/15">
+              <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Total Saldo / Pemasukan</span>
+              <span id="incomeLegend" class="font-bold text-sky-300">0 UIC</span>
+            </div>
+            <div class="flex items-center justify-between bg-[#080F24] px-3 py-2 rounded-xl border border-sky-500/15">
+              <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Total Pengeluaran</span>
+              <span id="expenseLegend" class="font-bold text-blue-400">0 UIC</span>
+            </div>
+            <div class="flex items-center justify-between bg-[#080F24] px-3 py-2 rounded-xl border border-sky-500/15">
+              <span class="flex items-center gap-2 text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Total Tunggakan</span>
+              <span id="arrearsLegend" class="font-bold text-rose-400">0 UIC</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-white">Histori Kas Terbaru</h3>
+        <div id="txList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: PENGAJUAN PEMBAYARAN (>15 ANGGOTA) -->
+    <section id="page-bayar" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div>
+          <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
+          <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Anggota dapat mengirim laporan bayar kas untuk diverifikasi oleh 7 Admin.</p>
+        </div>
+        <form onsubmit="submitPayment(event)" class="space-y-3">
+          <div>
+            <label class="text-xs text-slate-300 font-semibold">Nama / Username Anggota</label>
+            <input id="payName" required type="text" placeholder="Contoh: abee legacy"
+              class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 font-semibold">Nominal Setoran (UIC)</label>
+            <input id="payAmount" required type="number" min="1" placeholder="Contoh: 10000"
+              class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-300 font-semibold">Catatan / Metode Transfer</label>
+            <input id="payNote" type="text" placeholder="Transfer brankas / bukti chat"
+              class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+          </div>
+          <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/25 active:scale-95 transition">
+            Kirim Pengajuan Pembayaran
+          </button>
+        </form>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-extrabold text-white">Riwayat Pengajuan Anggota</h3>
+        <div id="submissionList" class="space-y-2.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: MENU ANGGOTA & KELOLA 7 ADMIN -->
+    <section id="page-menu" class="hidden space-y-4">
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">MENU ANGGOTA</p>
+        <h2 class="text-lg font-extrabold text-white">Pengaturan & Akses 7 Admin</h2>
+        <p class="text-xs text-slate-400">Hanya 7 pengurus terdaftar yang dapat mengubah saldo, menambah/menghapus anggota, dan menyetujui kas.</p>
+
+        <div id="adminSlotsList" class="space-y-2.5 pt-1"></div>
+
+        <button id="btnLogoutAdmin" onclick="logoutAdmin()" class="hidden w-full min-h-[44px] rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold text-xs">
+          Keluar dari Mode Admin (Kembali ke Mode Lihat)
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION (MOBILE THUMB-FRIENDLY) -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 glass-card border-t border-sky-500/25 bottom-nav">
+    <div class="max-w-lg mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('anggota')" id="nav-anggota" class="flex flex-col items-center justify-center gap-1 text-sky-400 font-bold text-[11px]">
+        <span class="text-base">👥</span>
+        <span>Anggota</span>
+      </button>
+      <button onclick="switchTab('diagram')" id="nav-diagram" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold text-[11px]">
+        <span class="text-base">📊</span>
+        <span>Diagram Kas</span>
+      </button>
+      <button onclick="switchTab('bayar')" id="nav-bayar" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold text-[11px]">
+        <span class="text-base">💳</span>
+        <span>Ajukan Bayar</span>
+      </button>
+      <button onclick="switchTab('menu')" id="nav-menu" class="flex flex-col items-center justify-center gap-1 text-slate-400 font-semibold text-[11px]">
+        <span class="text-base">⚙️</span>
+        <span>Menu</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL LOGIN 7 ADMIN -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4 border border-sky-400/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Login Pengurus (7 Slot Admin)</h3>
+        <button onclick="closeModal('authModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs text-slate-300 font-semibold">Pilih Slot Pengurus</label>
+          <select id="loginSlotSelect" class="w-full mt-1 min-h-[44px] px-3 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white"></select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 font-semibold">Password Admin</label>
+          <input id="loginPasswordInput" type="password" placeholder="Masukkan password slot..."
+            class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-rose-400 font-semibold"></p>
+        <button onclick="verifyAdminLogin()" class="w-full min-h-[46px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm">
+          Masuk Sebagai Admin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT ANGGOTA -->
+  <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-3 border border-sky-400/30">
+      <div class="flex items-center justify-between">
+        <h3 id="memberModalTitle" class="text-base font-extrabold text-white">Tambah Anggota Baru</h3>
+        <button onclick="closeModal('memberModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <form onsubmit="saveMember(event)" class="space-y-3">
+        <input type="hidden" id="editMemberId" />
+        <input id="mName" required type="text" placeholder="Nama Lengkap (contoh: abee legacy)" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mUser" required type="text" placeholder="@username" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+          <input id="mPhone" type="text" placeholder="Nomor HP" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+        </div>
+        <select id="mRole" class="w-full min-h-[44px] px-3 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white">
+          <option value="Member">Member</option>
+          <option value="Leader">Leader</option>
+          <option value="Underboss">Underboss</option>
+          <option value="Right Hand">Right Hand</option>
+          <option value="Bendahara">Bendahara</option>
+          <option value="Advisor">Advisor</option>
+          <option value="Consigliere">Consigliere</option>
+        </select>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-400">Saldo Kas (UIC)</label>
+            <input id="mBalance" type="number" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-400">Tunggakan (UIC)</label>
+            <input id="mArrears" type="number" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+          </div>
+        </div>
+        <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm">
+          Simpan ke Database
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CATAT TRANSAKSI KAS -->
+  <div id="txModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-3 border border-sky-400/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Catat Pemasukan / Pengeluaran Kas</h3>
+        <button onclick="closeModal('txModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <form onsubmit="saveTransaction(event)" class="space-y-3">
+        <select id="txType" class="w-full min-h-[44px] px-3 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white">
+          <option value="income">Pemasukan Kas (+)</option>
+          <option value="expense">Pengeluaran Kas (-)</option>
+        </select>
+        <input id="txTitle" required type="text" placeholder="Keterangan (contoh: Iuran Mingguan)" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+        <input id="txAmount" required type="number" min="1" placeholder="Nominal (UIC)" class="w-full min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+        <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm">
+          Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FIREBASE REAL-TIME DATABASE SCRIPT -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+      onSnapshot, getDocs, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // TEMPEL KONFIGURASI FIREBASE PROJECT KAMU DI BAWAH INI:
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "GANTI_DENGAN_API_KEY_KAMU",
+      authDomain: "GANTI_DENGAN_PROJECT_ID.firebaseapp.com",
+      projectId: "GANTI_DENGAN_PROJECT_ID",
+      storageBucket: "GANTI_DENGAN_PROJECT_ID.appspot.com",
+      messagingSenderId: "GANTI_DENGAN_SENDER_ID",
+      appId: "GANTI_DENGAN_APP_ID"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Default 7 Admin Slots
+    const DEFAULT_ADMINS = [
+      { id: "slot_1", slot: 1, role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
+      { id: "slot_2", slot: 2, role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
+      { id: "slot_3", slot: 3, role: "Right Hand 1", name: "Admin 3 (Right Hand)", pass: "LM$RightHand77!Web" },
+      { id: "slot_4", slot: 4, role: "Right Hand 2", name: "Admin 4 (Right Hand)", pass: "LM%RHand88@Brankas" },
+      { id: "slot_5", slot: 5, role: "Bendahara", name: "Admin 5 (Bendahara)", pass: "LM&Bendahara26#Kas" },
+      { id: "slot_6", slot: 6, role: "Advisor", name: "Admin 6 (Advisor)", pass: "LM*Advisor55!Family" },
+      { id: "slot_7", slot: 7, role: "Consigliere", name: "Admin 7 (Consigliere)", pass: "LM^Consigliere70!Kas" }
+    ];
+
+    let state = {
+      admins: [],
+      members: [],
+      transactions: [],
+      submissions: [],
+      currentAdmin: JSON.parse(localStorage.getItem("lm_active_admin") || "null")
+    };
+
+    async function initSeedData() {
+      const adminSnap = await getDocs(collection(db, "admin_slots"));
+      if (adminSnap.empty) {
+        for (const a of DEFAULT_ADMINS) {
+          await setDoc(doc(db, "admin_slots", a.id), a);
+        }
+      }
+      const memberSnap = await getDocs(collection(db, "members"));
+      if (memberSnap.empty) {
+        await addDoc(collection(db, "members"), {
+          name: "abee legacy", username: "@abee_antipatem", phone: "081234567890",
+          role: "Right Hand", balance: 50000, arrears: 0, createdAt: Date.now()
+        });
+        await addDoc(collection(db, "members"), {
+          name: "Fauznn_Legacy", username: "@fauzan_nofake", phone: "081298765432",
+          role: "Right Hand", balance: 35000, arrears: 7500, createdAt: Date.now()
+        });
+      }
+    }
+
+    initSeedData().then(() => {
+      const dot = document.getElementById("dbStatusDot");
+      dot.classList.remove("bg-amber-400", "animate-pulse");
+      dot.classList.add("bg-emerald-400");
+      dot.title = "Terhubung Real-Time ke Firebase";
+    }).catch(err => console.error("Pastikan firebaseConfig sudah diisi:", err));
+
+    onSnapshot(collection(db, "admin_slots"), (snap) => {
+      state.admins = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.slot - b.slot);
+      renderAdminSlots();
+    });
+
+    onSnapshot(collection(db, "members"), (snap) => {
+      state.members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      window.renderMembers();
+      renderAnalytics();
+    });
+
+    onSnapshot(query(collection(db, "transactions"), orderBy("createdAt", "desc")), (snap) => {
+      state.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderAnalytics();
+    });
+
+    onSnapshot(query(collection(db, "submissions"), orderBy("createdAt", "desc")), (snap) => {
+      state.submissions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderSubmissions();
+    });
+
+    const formatUIC = (num) => Number(num || 0).toLocaleString("id-ID") + " UIC";
+
+    function updateAuthUI() {
+      const isAdmin = Boolean(state.currentAdmin);
+      document.getElementById("roleBadge").textContent = isAdmin ? `Admin: ${state.currentAdmin.role}` : "Mode Lihat";
+      document.getElementById("roleBadge").className = isAdmin
+        ? "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+        : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800/90 text-sky-300 border border-sky-500/30";
+
+      document.getElementById("btnAddMember").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnHintView").classList.toggle("hidden", isAdmin);
+      document.getElementById("btnAddTx").classList.toggle("hidden", !isAdmin);
+      document.getElementById("btnLogoutAdmin").classList.toggle("hidden", !isAdmin);
+      window.renderMembers();
+      renderSubmissions();
+      renderAdminSlots();
+    }
+
+    window.renderMembers = () => {
+      const q = (document.getElementById("searchInput").value || "").toLowerCase();
+      const isAdmin = Boolean(state.currentAdmin);
+
+      const filtered = state.members
+        .filter(m =>
+          m.name.toLowerCase().includes(q) ||
+          m.username.toLowerCase().includes(q) ||
+          (m.phone || "").includes(q)
+        )
+        .sort((a, b) => (b.arrears >= 7000 ? 1 : 0) - (a.arrears >= 7000 ? 1 : 0) || b.arrears - a.arrears);
+
+      document.getElementById("totalMembersBadge").textContent = `${state.members.length} anggota`;
+      const totalArrears = state.members.reduce((sum, m) => sum + Number(m.arrears || 0), 0);
+      const highCount = state.members.filter(m => Number(m.arrears || 0) >= 7000).length;
+      document.getElementById("totalArrearsText").textContent = formatUIC(totalArrears);
+      document.getElementById("highArrearsCount").textContent = highCount;
+
+      const listEl = document.getElementById("memberList");
+      listEl.innerHTML = filtered.map(m => `
+        <div class="glass-card rounded-2xl p-3.5 space-y-3 border ${m.arrears >= 7000 ? 'border-rose-500/40' : 'border-sky-500/15'}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 font-extrabold text-sm">
+                ${m.name.substring(0, 2).toUpperCase()}
+              </div>
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-950 text-sky-300 border border-sky-400/25 mb-1">
+                  🛡️ ${m.role}
+                </span>
+                <h3 class="font-bold text-sm text-white leading-tight">${m.name}</h3>
+                <p class="text-[11px] text-slate-400">${m.username} · <span class="text-emerald-400">Aktif</span></p>
+              </div>
+            </div>
+            ${isAdmin ? `
+              <div class="flex items-center gap-1.5">
+                <button onclick="openEditMember('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold">Edit</button>
+                <button onclick="deleteMember('${m.id}', '${m.name}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Hapus</button>
+              </div>
+            ` : ''}
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15">
+              <span class="text-slate-400">Saldo</span>
+              <span class="font-extrabold text-sky-300">${formatUIC(m.balance)}</span>
+            </div>
+            <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15">
+              <span class="text-slate-400">Tunggakan</span>
+              <span class="font-extrabold ${m.arrears > 0 ? 'text-rose-400' : 'text-slate-300'}">${formatUIC(m.arrears)}</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    };
+
+    function renderAnalytics() {
+      const totalMemberBalance = state.members.reduce((s, m) => s + Number(m.balance || 0), 0);
+      const totalArrears = state.members.reduce((s, m) => s + Number(m.arrears || 0), 0);
+      const txIncome = state.transactions.filter(t => t.type === "income").reduce((s, t) => s + Number(t.amount || 0), 0);
+      const txExpense = state.transactions.filter(t => t.type === "expense").reduce((s, t) => s + Number(t.amount || 0), 0);
+
+      const totalIncome = totalMemberBalance + txIncome;
+      const netCash = Math.max(0, totalIncome - txExpense);
+      const totalAll = Math.max(1, totalIncome + txExpense + totalArrears);
+
+      const pInc = Math.round((totalIncome / totalAll) * 100);
+      const pExp = Math.round((txExpense / totalAll) * 100);
+
+      document.getElementById("netCashDisplay").textContent = formatUIC(netCash);
+      document.getElementById("incomeLegend").textContent = formatUIC(totalIncome);
+      document.getElementById("expenseLegend").textContent = formatUIC(txExpense);
+      document.getElementById("arrearsLegend").textContent = formatUIC(totalArrears);
+      document.getElementById("donutChart").style.background =
+        `conic-gradient(#38BDF8 0% ${pInc}%, #2563EB ${pInc}% ${pInc + pExp}%, #F43F5E ${pInc + pExp}% 100%)`;
+
+      document.getElementById("txList").innerHTML = state.transactions.length
+        ? state.transactions.map(t => `
+          <div class="flex items-center justify-between bg-[#080F24] px-3 py-2.5 rounded-xl border border-sky-500/15">
+            <div>
+              <p class="font-bold text-white">${t.title}</p>
+              <p class="text-[10px] text-slate-400">Oleh: ${t.by || 'Admin'}</p>
+            </div>
+            <span class="font-extrabold ${t.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+              ${t.type === 'income' ? '+' : '-'}${formatUIC(t.amount)}
+            </span>
+          </div>
+        `).join("")
+        : `<p class="text-slate-400 text-center py-3">Belum ada transaksi kas tercatat.</p>`;
+    }
+
+    function renderSubmissions() {
+      const isAdmin = Boolean(state.currentAdmin);
+      document.getElementById("submissionList").innerHTML = state.submissions.length
+        ? state.submissions.map(s => `
+          <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/15 space-y-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="font-bold text-white">${s.name} · <span class="text-sky-300">${formatUIC(s.amount)}</span></p>
+                <p class="text-[11px] text-slate-400">${s.note || 'Tanpa catatan'}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                s.status === 'Disetujui' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+              }">${s.status}</span>
+            </div>
+            ${isAdmin && s.status === 'Menunggu' ? `
+              <button onclick="approveSubmission('${s.id}', '${s.name}', ${s.amount})" class="w-full py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
+                ✓ Setujui & Tambahkan ke Kas
+              </button>
+            ` : ''}
+          </div>
+        `).join("")
+        : `<p class="text-slate-400 text-center py-3">Belum ada pengajuan pembayaran.</p>`;
+    }
+
+    function renderAdminSlots() {
+      const select = document.getElementById("loginSlotSelect");
+      select.innerHTML = state.admins.map(a => `<option value="${a.id}">Slot ${a.slot} — ${a.role}</option>`).join("");
+
+      const isAdmin = Boolean(state.currentAdmin);
+      document.getElementById("adminSlotsList").innerHTML = state.admins.map(a => `
+        <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/20 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-extrabold text-white">Slot ${a.slot} · ${a.role}</p>
+            <p class="text-[11px] text-slate-400">${a.name}</p>
+          </div>
+          ${isAdmin ? `
+            <button onclick="changeSlotPassword('${a.id}', '${a.role}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-[11px] font-bold">
+              Ubah Password
+            </button>
+          ` : `<span class="text-[10px] text-slate-500 font-semibold">Terkunci</span>`}
+        </div>
+      `).join("");
+    }
+
+    window.switchTab = (tab) => {
+      ['anggota', 'diagram', 'bayar', 'menu'].forEach(t => {
+        document.getElementById(`page-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        nav.classList.toggle('text-sky-400', t === tab);
+        nav.classList.toggle('font-bold', t === tab);
+        nav.classList.toggle('text-slate-400', t !== tab);
+      });
+    };
+
+    window.openAuthModal = () => document.getElementById("authModal").classList.remove("hidden");
+    window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
+
+    window.verifyAdminLogin = () => {
+      const slotId = document.getElementById("loginSlotSelect").value;
+      const pass = document.getElementById("loginPasswordInput").value;
+      const found = state.admins.find(a => a.id === slotId && a.pass === pass);
+      const errEl = document.getElementById("loginError");
+      if (!found) {
+        errEl.textContent = "Password salah untuk slot pengurus ini!";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      errEl.classList.add("hidden");
+      state.currentAdmin = found;
+      localStorage.setItem("lm_active_admin", JSON.stringify(found));
+      document.getElementById("loginPasswordInput").value = "";
+      closeModal("authModal");
+      updateAuthUI();
+    };
+
+    window.logoutAdmin = () => {
+      state.currentAdmin = null;
+      localStorage.removeItem("lm_active_admin");
+      updateAuthUI();
+    };
+
+    window.changeSlotPassword = async (slotId, role) => {
+      const newPass = prompt(`Masukkan password baru untuk ${role}:`);
+      if (!newPass || newPass.trim().length < 6) return alert("Password minimal 6 karakter.");
+      await updateDoc(doc(db, "admin_slots", slotId), { pass: newPass.trim() });
+      alert("Password berhasil diperbarui di database!");
+    };
+
+    window.openAddMemberModal = () => {
+      document.getElementById("memberModalTitle").textContent = "Tambah Anggota Baru";
+      document.getElementById("editMemberId").value = "";
+      document.getElementById("mName").value = "";
+      document.getElementById("mUser").value = "";
+      document.getElementById("mPhone").value = "";
+      document.getElementById("mRole").value = "Member";
+      document.getElementById("mBalance").value = 0;
+      document.getElementById("mArrears").value = 0;
+      document.getElementById("memberModal").classList.remove("hidden");
+    };
+
+    window.openEditMember = (id) => {
+      const m = state.members.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById("memberModalTitle").textContent = "Edit Data Anggota";
+      document.getElementById("editMemberId").value = m.id;
+      document.getElementById("mName").value = m.name;
+      document.getElementById("mUser").value = m.username;
+      document.getElementById("mPhone").value = m.phone || "";
+      document.getElementById("mRole").value = m.role;
+      document.getElementById("mBalance").value = m.balance;
+      document.getElementById("mArrears").value = m.arrears;
+      document.getElementById("memberModal").classList.remove("hidden");
+    };
+
+    window.saveMember = async (e) => {
+      e.preventDefault();
+      if (!state.currentAdmin) return;
+      const id = document.getElementById("editMemberId").value;
+      const payload = {
+        name: document.getElementById("mName").value.trim(),
+        username: document.getElementById("mUser").value.trim(),
+        phone: document.getElementById("mPhone").value.trim(),
+        role: document.getElementById("mRole").value,
+        balance: Number(document.getElementById("mBalance").value || 0),
+        arrears: Number(document.getElementById("mArrears").value || 0),
+        updatedAt: Date.now()
+      };
+      if (id) {
+        await updateDoc(doc(db, "members", id), payload);
+      } else {
+        payload.createdAt = Date.now();
+        await addDoc(collection(db, "members"), payload);
+      }
+      closeModal("memberModal");
+    };
+
+    window.deleteMember = async (id, name) => {
+      if (!state.currentAdmin) return;
+      if (confirm(`Hapus anggota "${name}" secara permanen dari database?`)) {
+        await deleteDoc(doc(db, "members", id));
+      }
+    };
+
+    window.openTxModal = () => document.getElementById("txModal").classList.remove("hidden");
+    window.saveTransaction = async (e) => {
+      e.preventDefault();
+      if (!state.currentAdmin) return;
+      await addDoc(collection(db, "transactions"), {
+        type: document.getElementById("txType").value,
+        title: document.getElementById("txTitle").value.trim(),
+        amount: Number(document.getElementById("txAmount").value),
+        by: state.currentAdmin.role,
+        createdAt: Date.now()
+      });
+      closeModal("txModal");
+    };
+
+    window.submitPayment = async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, "submissions"), {
+        name: document.getElementById("payName").value.trim(),
+        amount: Number(document.getElementById("payAmount").value),
+        note: document.getElementById("payNote").value.trim(),
+        status: "Menunggu",
+        createdAt: Date.now()
+      });
+      e.target.reset();
+      alert("Pengajuan pembayaran terkirim ke database!");
+    };
+
+    window.approveSubmission = async (id, name, amount) => {
+      if (!state.currentAdmin) return;
+      await updateDoc(doc(db, "submissions", id), { status: "Disetujui" });
+      await addDoc(collection(db, "transactions"), {
+        type: "income",
+        title: `Setoran Kas (${name})`,
+        amount: Number(amount),
+        by: state.currentAdmin.role,
+        createdAt: Date.now()
+      });
+    };
+
+    window.exportCSV = () => {
+      const rows = [["Nama", "Username", "Jabatan", "No HP", "Saldo (UIC)", "Tunggakan (UIC)"]];
+      state.members.forEach(m => rows.push([m.name, m.username, m.role, m.phone || "-", m.balance, m.arrears]));
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "LEGACYMAKERS_WEBKAS.csv";
+      a.click();
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    updateAuthUI();
+  </script>
+</body>
+</html>
