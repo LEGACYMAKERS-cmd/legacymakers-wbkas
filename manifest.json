@@ -10,9 +10,9 @@
   "theme_color": "#0A1128",
   "icons": [
     {
-      "src": "./logoapk.jpeg",
+      "src": "./logoapk.jpg",
       "sizes": "192x192",
-      "type": "image/jpeg",
+      "type": "image/jpg",
       "purpose": "any"
     },
     {
