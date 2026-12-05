@@ -176,7 +176,7 @@
         <div>
           <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
           <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Saat disetujui Admin, saldo otomatis bertambah &amp; tunggakan otomatis berkurang.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Sertakan bukti .JPG agar Admin dapat memverifikasi setoran. Saat disetujui, saldo bertambah &amp; tunggakan berkurang.</p>
         </div>
         <form onsubmit="submitPayment(event)" class="space-y-3">
           <div>
@@ -192,9 +192,26 @@
           </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Catatan / Metode Transfer</label>
-            <input id="payNote" type="text" placeholder="Transfer brankas / bukti chat"
+            <input id="payNote" type="text" placeholder="Transfer brankas / jam transfer"
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
+          <div>
+            <label class="text-xs text-slate-300 font-semibold">Bukti Pembayaran (.jpg / .jpeg)</label>
+            <input id="payProofInput" onchange="handleProofFileChange(event)" type="file" accept=".jpg,.jpeg,image/jpeg" required
+              class="w-full mt-1 text-xs text-slate-300 file:mr-3 file:py-2.5 file:px-3.5 file:rounded-xl file:border file:border-sky-400/30 file:text-xs file:font-bold file:bg-sky-500/20 file:text-sky-300 hover:file:bg-sky-500/30 bg-[#070D1F] rounded-xl border border-sky-500/25 p-1.5" />
+            <p class="text-[10px] text-slate-400 mt-1">Format wajib .JPG / .JPEG · Maksimal 2 MB (otomatis dikompres)</p>
+          </div>
+
+          <div id="payProofPreviewBox" class="hidden rounded-xl bg-[#080F24] border border-sky-500/20 p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-sky-300">Pratinjau Bukti Bayar</span>
+              <button type="button" onclick="clearProofPreview()" class="text-[11px] font-bold text-rose-400 hover:text-rose-300">
+                ✕ Hapus Foto
+              </button>
+            </div>
+            <img id="payProofPreviewImg" src="" alt="Bukti Pembayaran" class="w-full max-h-48 object-contain rounded-lg bg-[#050A18]" />
+          </div>
+
           <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-sky-500/25 active:scale-95 transition">
             Kirim Pengajuan Pembayaran
           </button>
@@ -281,6 +298,17 @@
       </button>
     </div>
   </nav>
+
+  <!-- MODAL LIHAT BUKTI BAYAR -->
+  <div id="proofModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('proofModal')">
+    <div class="glass-card w-full max-w-md rounded-3xl p-4 space-y-3 border border-sky-400/30" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">Bukti Pembayaran (.JPG)</h3>
+        <button onclick="closeModal('proofModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <img id="proofModalImg" src="" alt="Bukti Bayar Penuh" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#050A18]" />
+    </div>
+  </div>
 
   <!-- MODAL LOGIN 7 ADMIN -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
@@ -442,6 +470,8 @@
       currentAdmin: JSON.parse(localStorage.getItem("lm_active_admin") || "null")
     };
 
+    let pendingProofBase64 = "";
+
     async function initSeedData() {
       const adminSnap = await getDocs(collection(db, "admin_slots"));
       if (adminSnap.empty) {
@@ -521,6 +551,71 @@
         .replace(/"/g, "&quot;");
     }
 
+    function compressJpgToBase64(file, maxWidth = 720, quality = 0.65) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.handleProofFileChange = async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const isJpg = file.type === "image/jpeg" || /\.(jpe?g)$/i.test(file.name);
+      if (!isJpg) {
+        alert("Hanya file format .JPG atau .JPEG yang diperbolehkan!");
+        event.target.value = "";
+        window.clearProofPreview();
+        return;
+      }
+
+      if (file.size > 2 * 1024 * 1024) {
+        alert("Ukuran file maksimal 2 MB. Silakan pilih foto .JPG yang lebih kecil.");
+        event.target.value = "";
+        window.clearProofPreview();
+        return;
+      }
+
+      try {
+        pendingProofBase64 = await compressJpgToBase64(file);
+        document.getElementById("payProofPreviewImg").src = pendingProofBase64;
+        document.getElementById("payProofPreviewBox").classList.remove("hidden");
+      } catch (err) {
+        console.error(err);
+        alert("Gagal memproses gambar bukti pembayaran.");
+      }
+    };
+
+    window.clearProofPreview = () => {
+      pendingProofBase64 = "";
+      const input = document.getElementById("payProofInput");
+      if (input) input.value = "";
+      document.getElementById("payProofPreviewImg").src = "";
+      document.getElementById("payProofPreviewBox").classList.add("hidden");
+    };
+
+    window.openProofModal = (src) => {
+      if (!src) return;
+      document.getElementById("proofModalImg").src = src;
+      document.getElementById("proofModal").classList.remove("hidden");
+    };
+
     function updateMemberSuggestions() {
       const dl = document.getElementById("memberSuggestions");
       if (!dl) return;
@@ -551,7 +646,6 @@
       renderAdminSlots();
     }
 
-    // PENGUMUMAN RESMI / INFORMASI (KHUSUS ADMIN)
     window.updateInfoCharCount = () => {
       const len = (document.getElementById("infoTextInput").value || "").length;
       document.getElementById("infoCharCount").textContent = `${len}/2000 karakter · hanya dapat diakses oleh 7 Admin`;
@@ -723,13 +817,21 @@
           <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/15 space-y-2">
             <div class="flex items-center justify-between">
               <div>
-                <p class="font-bold text-white">${s.name} · <span class="text-sky-300">${formatUIC(s.amount)}</span></p>
-                <p class="text-[11px] text-slate-400">${s.note || 'Tanpa catatan'}</p>
+                <p class="font-bold text-white">${escapeHTML(s.name)} · <span class="text-sky-300">${formatUIC(s.amount)}</span></p>
+                <p class="text-[11px] text-slate-400">${escapeHTML(s.note || 'Tanpa catatan')}</p>
               </div>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
                 s.status === 'Disetujui' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
               }">${s.status}</span>
             </div>
+            ${s.proofImage ? `
+              <div class="pt-1">
+                <button type="button" onclick="openProofModal('${s.proofImage}')" class="group relative inline-flex items-center gap-2 rounded-lg overflow-hidden border border-sky-400/30 bg-[#050A18] p-1">
+                  <img src="${s.proofImage}" alt="Bukti Bayar" class="w-12 h-12 object-cover rounded" />
+                  <span class="pr-2 text-[11px] font-semibold text-sky-300 group-hover:text-sky-200">Lihat Bukti .JPG</span>
+                </button>
+              </div>
+            ` : ''}
             ${isAdmin && s.status === 'Menunggu' ? `
               <button onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount})" class="w-full py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
                 ✓ Setujui, Tambah Saldo &amp; Kurangi Tunggakan
@@ -923,15 +1025,20 @@
 
     window.submitPayment = async (e) => {
       e.preventDefault();
+      if (!pendingProofBase64) {
+        return alert("Silakan sertakan foto bukti pembayaran berformat .JPG terlebih dahulu!");
+      }
       await addDoc(collection(db, "submissions"), {
         name: document.getElementById("payName").value.trim(),
         amount: Number(document.getElementById("payAmount").value),
         note: document.getElementById("payNote").value.trim(),
+        proofImage: pendingProofBase64,
         status: "Menunggu",
         createdAt: Date.now()
       });
       e.target.reset();
-      alert("Pengajuan pembayaran terkirim ke database!");
+      window.clearProofPreview();
+      alert("Pengajuan pembayaran beserta bukti .JPG terkirim ke database!");
     };
 
     window.approveSubmission = async (id, name, amount) => {
