@@ -62,7 +62,7 @@
   <!-- MAIN CONTAINER -->
   <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
 
-    <!-- PAGE 1: MANAJEMEN ANGGOTA -->
+    <!-- PAGE 1: HALAMAN DEPAN (ANGGOTA & PENGUMUMAN RESMI) -->
     <section id="page-anggota" class="space-y-4">
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -99,7 +99,7 @@
           <div class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3">
             <p class="text-[11px] text-slate-400 font-medium">Total tunggakan KAS</p>
             <p id="totalArrearsText" class="text-lg font-extrabold text-rose-400 mt-0.5">0 UIC</p>
-            <p class="text-[10px] text-slate-500 mt-0.5">Seluruh anggota aktif</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Tarif: 1.000 UIC = 1 hari</p>
           </div>
           <div class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3">
             <p class="text-[11px] text-slate-400 font-medium">Tunggakan ≥ 7.000 UIC</p>
@@ -111,6 +111,36 @@
 
       <!-- Member List -->
       <div id="memberList" class="space-y-3"></div>
+
+      <!-- PENGUMUMAN RESMI / INFORMASI (MEMBER & ADMIN) -->
+      <div id="officialInfoSection" class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">📢 PENGUMUMAN RESMI</p>
+            <h2 class="text-lg font-extrabold text-white">Informasi</h2>
+          </div>
+          <span id="infoCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            0 informasi
+          </span>
+        </div>
+
+        <!-- Form Tulis Informasi (Khusus 7 Admin) -->
+        <form id="infoFormCard" onsubmit="submitAnnouncement(event)" class="hidden rounded-xl bg-[#080F24] border border-sky-500/20 p-3 space-y-2.5">
+          <label class="text-xs font-bold text-slate-200 block">Tulis informasi</label>
+          <textarea id="infoTextInput" oninput="updateInfoCharCount()" maxlength="2000" rows="4" required
+            placeholder="Tulis informasi penting untuk seluruh anggota..."
+            class="w-full p-3 rounded-xl bg-[#050A18] border border-sky-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 resize-none"></textarea>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span id="infoCharCount">0/2000 karakter · hanya pengirim yang berwenang</span>
+          </div>
+          <button type="submit" class="w-full min-h-[44px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20 active:scale-95 transition">
+            <span>📢</span> Kirim informasi
+          </button>
+        </form>
+
+        <!-- Daftar Pengumuman Resmi -->
+        <div id="announcementsList" class="space-y-3"></div>
+      </div>
     </section>
 
     <!-- PAGE 2: DIAGRAM TOTAL KAS -->
@@ -176,7 +206,7 @@
         <div>
           <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
           <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
-          <p class="text-xs text-slate-400 mt-0.5">Sertakan bukti .JPG agar Admin dapat memverifikasi setoran. Saat disetujui, saldo bertambah &amp; tunggakan berkurang.</p>
+          <p class="text-xs text-slate-400 mt-0.5">1.000 UIC = 1 hari pada kalender kas. Sertakan bukti .JPG agar Admin dapat memverifikasi setoran.</p>
         </div>
         <form onsubmit="submitPayment(event)" class="space-y-3">
           <div>
@@ -187,7 +217,7 @@
           </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Nominal Setoran (UIC)</label>
-            <input id="payAmount" required type="number" min="1" placeholder="Contoh: 10000"
+            <input id="payAmount" required type="number" min="1" placeholder="Contoh: 10000 (10 hari)"
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
           <div>
@@ -229,39 +259,8 @@
       </div>
     </section>
 
-    <!-- PAGE 4: PENGUMUMAN RESMI (KHUSUS ADMIN) & KELOLA 7 ADMIN -->
+    <!-- PAGE 4: KELOLA 7 ADMIN -->
     <section id="page-menu" class="hidden space-y-4">
-      <!-- PENGUMUMAN RESMI / INFORMASI (KHUSUS ADMIN SAJA) -->
-      <div id="officialInfoSection" class="hidden glass-card rounded-2xl p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">📢 PENGUMUMAN RESMI (KHUSUS ADMIN)</p>
-            <h2 class="text-lg font-extrabold text-white">Informasi</h2>
-          </div>
-          <span id="infoCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
-            0 informasi
-          </span>
-        </div>
-
-        <!-- Form Tulis Informasi -->
-        <form id="infoFormCard" onsubmit="submitAnnouncement(event)" class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3 space-y-2.5">
-          <label class="text-xs font-bold text-slate-200 block">Tulis informasi</label>
-          <textarea id="infoTextInput" oninput="updateInfoCharCount()" maxlength="2000" rows="4" required
-            placeholder="Tulis informasi khusus pengurus / catatan internal admin..."
-            class="w-full p-3 rounded-xl bg-[#050A18] border border-sky-500/25 text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 resize-none"></textarea>
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span id="infoCharCount">0/2000 karakter · hanya dapat diakses oleh 7 Admin</span>
-          </div>
-          <button type="submit" class="w-full min-h-[44px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20 active:scale-95 transition">
-            <span>📢</span> Kirim informasi
-          </button>
-        </form>
-
-        <!-- Daftar Pengumuman Resmi -->
-        <div id="announcementsList" class="space-y-3"></div>
-      </div>
-
-      <!-- PENGATURAN & AKSES 7 ADMIN -->
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">MENU ANGGOTA</p>
         <h2 class="text-lg font-extrabold text-white">Pengaturan &amp; Akses 7 Admin</h2>
@@ -395,12 +394,12 @@
         </select>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-[11px] text-slate-400">Saldo Kas (UIC)</label>
-            <input id="mBalance" type="number" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+            <label class="text-[11px] text-slate-400">Hari Lunas (Hari)</label>
+            <input id="mBalance" type="number" min="0" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
           <div>
             <label class="text-[11px] text-slate-400">Tunggakan (UIC)</label>
-            <input id="mArrears" type="number" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+            <input id="mArrears" type="number" min="0" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
         </div>
         <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm">
@@ -451,6 +450,8 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    const DAILY_RATE = 1000;
+
     const DEFAULT_ADMINS = [
       { id: "slot_1", slot: 1, role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
       { id: "slot_2", slot: 2, role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
@@ -482,12 +483,12 @@
       const memberSnap = await getDocs(collection(db, "members"));
       if (memberSnap.empty) {
         await addDoc(collection(db, "members"), {
-          name: "abee legacy", username: "@abee_antipatem", phone: "081234567890",
-          role: "Right Hand", balance: 50000, arrears: 0, createdAt: Date.now()
+          name: "JASON_CLAUS", username: "@JASON", phone: "081234567890",
+          role: "Consigliere", paidDays: 0, arrears: 30000, createdAt: Date.now()
         });
         await addDoc(collection(db, "members"), {
-          name: "Fauznn_Legacy", username: "@fauzan_nofake", phone: "081298765432",
-          role: "Right Hand", balance: 35000, arrears: 7500, createdAt: Date.now()
+          name: "AMOY_CLAUS", username: "@AMOY", phone: "081298765432",
+          role: "Member", paidDays: 0, arrears: 30000, createdAt: Date.now()
         });
       }
     }
@@ -534,6 +535,91 @@
     });
 
     const formatUIC = (num) => Number(num || 0).toLocaleString("id-ID") + " UIC";
+    const formatDays = (days) => `${Math.max(0, Number(days || 0)).toLocaleString("id-ID")} hari`;
+    const calcRemainingDays = (arrears) => Math.max(0, Math.ceil(Number(arrears || 0) / DAILY_RATE));
+
+    function buildMemberCalendarHTML(memberId, paidDays, remainingDays, isAdmin) {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const monthLabel = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+      const firstDayIndex = new Date(year, month, 1).getDay(); // 0 = Min
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const dayHeaders = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+
+      const paidCount = Math.max(0, Number(paidDays || 0));
+      const remCount = Math.max(0, Number(remainingDays || 0));
+
+      let cells = dayHeaders
+        .map(d => `<div class="text-center text-[9px] font-bold text-slate-400 py-0.5">${d}</div>`)
+        .join("");
+
+      for (let i = 0; i < firstDayIndex; i++) {
+        cells += `<div></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        let boxClass = "bg-[#0A132C] text-slate-500 border-slate-800/80";
+        let titleText = `Tanggal ${day} (Belum terjadwal)`;
+
+        if (day <= paidCount) {
+          boxClass = "bg-emerald-500/25 text-emerald-300 border-emerald-400/50 font-extrabold";
+          titleText = `Tanggal ${day}: Lunas`;
+        } else if (day <= paidCount + remCount) {
+          boxClass = "bg-rose-500/20 text-rose-300 border-rose-400/45 font-bold";
+          titleText = `Tanggal ${day}: Sisa Tunggakan (1.000 UIC)`;
+        }
+
+        const clickAttr = isAdmin
+          ? `onclick="toggleCalendarDay('${memberId}', ${day})" title="${titleText} · Klik untuk atur hari lunas"`
+          : `title="${titleText}"`;
+
+        cells += `
+          <button type="button" ${clickAttr}
+            class="h-6 rounded-md border text-[10px] flex items-center justify-center transition ${boxClass} ${isAdmin ? 'cursor-pointer active:scale-90' : 'cursor-default'}">
+            ${day}
+          </button>
+        `;
+      }
+
+      return `
+        <div class="rounded-xl bg-[#070D1F] p-2.5 border border-sky-500/15 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-[10px]">
+            <span class="font-bold text-sky-300 uppercase tracking-wide">📅 Kalender · ${monthLabel}</span>
+            <div class="flex items-center gap-2">
+              <span class="flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span> Lunas</span>
+              <span class="flex items-center gap-1 text-rose-300"><span class="w-2 h-2 rounded-sm bg-rose-400"></span> Sisa</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 gap-1">
+            ${cells}
+          </div>
+          ${isAdmin ? `<p class="text-[9px] text-slate-400 text-right">Ketuk tanggal pada kalender untuk atur Hari Lunas</p>` : ''}
+        </div>
+      `;
+    }
+
+    window.toggleCalendarDay = async (memberId, targetPaidDays) => {
+      if (!state.currentAdmin) return;
+      const member = state.members.find(m => m.id === memberId);
+      if (!member) return;
+
+      const currentPaid = Number(member.paidDays || 0);
+      const currentArrears = Number(member.arrears || 0);
+      const currentRem = calcRemainingDays(currentArrears);
+      const totalObligationDays = currentPaid + currentRem;
+
+      const nextPaid = targetPaidDays === currentPaid ? Math.max(0, targetPaidDays - 1) : targetPaidDays;
+      const nextRem = Math.max(0, totalObligationDays - nextPaid);
+      const nextArrears = nextRem * DAILY_RATE;
+
+      await updateDoc(doc(db, "members", memberId), {
+        paidDays: nextPaid,
+        balance: nextPaid,
+        arrears: nextArrears,
+        updatedAt: Date.now()
+      });
+    };
 
     function formatIndoDateTime(ts) {
       if (!ts) return "";
@@ -620,7 +706,7 @@
       const dl = document.getElementById("memberSuggestions");
       if (!dl) return;
       dl.innerHTML = state.members
-        .map(m => `<option value="${m.name}">${m.username} (Tunggakan: ${formatUIC(m.arrears)})</option>`)
+        .map(m => `<option value="${m.name}">${m.username} (Sisa: ${formatDays(calcRemainingDays(m.arrears))} · Tunggakan: ${formatUIC(m.arrears)})</option>`)
         .join("");
     }
 
@@ -637,7 +723,7 @@
       document.getElementById("btnResetDiagram").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnClearTx").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnClearSubmissions").classList.toggle("hidden", !isAdmin);
-      document.getElementById("officialInfoSection").classList.toggle("hidden", !isAdmin);
+      document.getElementById("infoFormCard").classList.toggle("hidden", !isAdmin);
       document.getElementById("btnLogoutAdmin").classList.toggle("hidden", !isAdmin);
 
       window.renderMembers();
@@ -648,7 +734,7 @@
 
     window.updateInfoCharCount = () => {
       const len = (document.getElementById("infoTextInput").value || "").length;
-      document.getElementById("infoCharCount").textContent = `${len}/2000 karakter · hanya dapat diakses oleh 7 Admin`;
+      document.getElementById("infoCharCount").textContent = `${len}/2000 karakter · hanya pengirim yang berwenang`;
     };
 
     window.submitAnnouncement = async (e) => {
@@ -677,11 +763,6 @@
 
     function renderAnnouncements() {
       const isAdmin = Boolean(state.currentAdmin);
-      if (!isAdmin) {
-        document.getElementById("announcementsList").innerHTML = "";
-        return;
-      }
-
       document.getElementById("infoCountBadge").textContent = `${state.announcements.length} informasi`;
 
       const listEl = document.getElementById("announcementsList");
@@ -702,10 +783,12 @@
                 <p class="text-[10px] text-slate-400">${formatIndoDateTime(item.createdAt)}</p>
               </div>
             </div>
-            <button onclick="deleteAnnouncement('${item.id}')" title="Hapus informasi"
-              class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 flex items-center justify-center text-xs active:scale-95 transition">
-              🗑️
-            </button>
+            ${isAdmin ? `
+              <button onclick="deleteAnnouncement('${item.id}')" title="Hapus informasi"
+                class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 flex items-center justify-center text-xs active:scale-95 transition">
+                🗑️
+              </button>
+            ` : ''}
           </div>
           <p class="text-xs text-slate-100 whitespace-pre-line leading-relaxed">${escapeHTML(item.message)}</p>
         </div>
@@ -731,8 +814,12 @@
       document.getElementById("highArrearsCount").textContent = highCount;
 
       const listEl = document.getElementById("memberList");
-      listEl.innerHTML = filtered.map(m => `
-        <div class="glass-card rounded-2xl p-3.5 space-y-3 border ${m.arrears >= 7000 ? 'border-rose-500/40' : 'border-sky-500/15'}">
+      listEl.innerHTML = filtered.map(m => {
+        const paidDays = Number(m.paidDays || 0);
+        const remainingDays = calcRemainingDays(m.arrears);
+        const calendarHTML = buildMemberCalendarHTML(m.id, paidDays, remainingDays, isAdmin);
+        return `
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5 border ${m.arrears >= 7000 ? 'border-rose-500/40' : 'border-sky-500/15'}">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3">
               <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 font-extrabold text-sm">
@@ -755,34 +842,40 @@
           </div>
           <div class="grid grid-cols-2 gap-2 text-xs">
             <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15">
-              <span class="text-slate-400">Saldo</span>
-              <span class="font-extrabold text-sky-300">${formatUIC(m.balance)}</span>
+              <span class="text-slate-400">Hari Lunas</span>
+              <span class="font-extrabold text-emerald-400">${formatDays(paidDays)}</span>
             </div>
             <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15">
-              <span class="text-slate-400">Tunggakan</span>
-              <span class="font-extrabold ${m.arrears > 0 ? 'text-rose-400' : 'text-slate-300'}">${formatUIC(m.arrears)}</span>
+              <span class="text-slate-400">Sisa Hari</span>
+              <span class="font-extrabold ${remainingDays > 0 ? 'text-amber-300' : 'text-emerald-400'}">${formatDays(remainingDays)}</span>
             </div>
           </div>
+          ${calendarHTML}
+          <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15 text-xs">
+            <span class="text-slate-400">Tunggakan</span>
+            <span class="font-extrabold ${m.arrears > 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatUIC(m.arrears)}</span>
+          </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     };
 
     function renderAnalytics() {
-      const totalMemberBalance = state.members.reduce((s, m) => s + Number(m.balance || 0), 0);
+      const totalPaidDays = state.members.reduce((s, m) => s + Number(m.paidDays || 0), 0);
       const totalArrears = state.members.reduce((s, m) => s + Number(m.arrears || 0), 0);
       const txIncome = state.transactions
-        .filter(t => t.type === "income" && !t.isMemberDeposit)
+        .filter(t => t.type === "income")
         .reduce((s, t) => s + Number(t.amount || 0), 0);
       const txExpense = state.transactions
         .filter(t => t.type === "expense")
         .reduce((s, t) => s + Number(t.amount || 0), 0);
 
-      const totalIncome = totalMemberBalance + txIncome;
+      const totalIncome = txIncome;
       const netCash = Math.max(0, totalIncome - txExpense);
       const sumAll = totalIncome + txExpense + totalArrears;
 
       document.getElementById("netCashDisplay").textContent = formatUIC(netCash);
-      document.getElementById("incomeLegend").textContent = formatUIC(totalIncome);
+      document.getElementById("incomeLegend").textContent = `${formatUIC(totalIncome)} (${formatDays(totalPaidDays)} lunas)`;
       document.getElementById("expenseLegend").textContent = formatUIC(txExpense);
       document.getElementById("arrearsLegend").textContent = formatUIC(totalArrears);
 
@@ -813,16 +906,22 @@
     function renderSubmissions() {
       const isAdmin = Boolean(state.currentAdmin);
       document.getElementById("submissionList").innerHTML = state.submissions.length
-        ? state.submissions.map(s => `
+        ? state.submissions.map(s => {
+          const badgeClass =
+            s.status === 'Disetujui'
+              ? 'bg-emerald-500/20 text-emerald-300'
+              : s.status === 'Ditolak'
+                ? 'bg-rose-500/20 text-rose-300'
+                : 'bg-amber-500/20 text-amber-300';
+
+          return `
           <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/15 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <p class="font-bold text-white">${escapeHTML(s.name)} · <span class="text-sky-300">${formatUIC(s.amount)}</span></p>
                 <p class="text-[11px] text-slate-400">${escapeHTML(s.note || 'Tanpa catatan')}</p>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                s.status === 'Disetujui' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
-              }">${s.status}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHTML(s.status || 'Menunggu')}</span>
             </div>
 
             ${s.proofImage ? `
@@ -840,12 +939,20 @@
             `}
 
             ${isAdmin && s.status === 'Menunggu' ? `
-              <button onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount})" class="w-full py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
-                ✓ Setujui, Tambah Saldo &amp; Kurangi Tunggakan
-              </button>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onclick="rejectSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}')"
+                  class="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs active:scale-95 transition">
+                  ✕ Tolak
+                </button>
+                <button type="button" onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount})"
+                  class="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs active:scale-95 transition">
+                  ✓ Setuju
+                </button>
+              </div>
             ` : ''}
           </div>
-        `).join("")
+        `;
+        }).join("")
         : `<p class="text-slate-400 text-center py-3">Belum ada pengajuan pembayaran.</p>`;
     }
 
@@ -982,7 +1089,7 @@
       document.getElementById("mUser").value = m.username;
       document.getElementById("mPhone").value = m.phone || "";
       document.getElementById("mRole").value = m.role;
-      document.getElementById("mBalance").value = m.balance;
+      document.getElementById("mBalance").value = Number(m.paidDays || 0);
       document.getElementById("mArrears").value = m.arrears;
       document.getElementById("memberModal").classList.remove("hidden");
     };
@@ -991,13 +1098,15 @@
       e.preventDefault();
       if (!state.currentAdmin) return;
       const id = document.getElementById("editMemberId").value;
+      const paidDays = Math.max(0, Number(document.getElementById("mBalance").value || 0));
       const payload = {
         name: document.getElementById("mName").value.trim(),
         username: document.getElementById("mUser").value.trim(),
         phone: document.getElementById("mPhone").value.trim(),
         role: document.getElementById("mRole").value,
-        balance: Number(document.getElementById("mBalance").value || 0),
-        arrears: Number(document.getElementById("mArrears").value || 0),
+        paidDays,
+        balance: paidDays,
+        arrears: Math.max(0, Number(document.getElementById("mArrears").value || 0)),
         updatedAt: Date.now()
       };
       if (id) {
@@ -1080,13 +1189,15 @@
         if (hasMember) {
           const mData = memberSnap.data();
           const oldArrears = Number(mData.arrears || 0);
-          const oldBalance = Number(mData.balance || 0);
+          const oldPaidDays = Number(mData.paidDays || 0);
           const newArrears = Math.max(0, oldArrears - bayar);
-          const newBalance = oldBalance + bayar;
+          const daysPaidNow = Math.floor(bayar / DAILY_RATE);
+          const newPaidDays = oldPaidDays + daysPaidNow;
 
           transaction.update(memberRef, {
             arrears: newArrears,
-            balance: newBalance,
+            paidDays: newPaidDays,
+            balance: newPaidDays,
             updatedAt: Date.now()
           });
         }
@@ -1103,8 +1214,19 @@
       });
 
       if (!matchedMember) {
-        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga tunggakan individu belum terpotong otomatis.`);
+        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga hari lunas & tunggakan individu belum terpotong otomatis.`);
       }
+    };
+
+    window.rejectSubmission = async (id, name) => {
+      if (!state.currentAdmin) return;
+      if (!confirm(`Tolak pengajuan pembayaran dari "${name}"? Hari lunas, sisa hari, dan tunggakan tidak akan diubah.`)) return;
+
+      await updateDoc(doc(db, "submissions", id), {
+        status: "Ditolak",
+        rejectedBy: state.currentAdmin.role,
+        rejectedAt: Date.now()
+      });
     };
 
     window.resetDiagramKas = async () => {
@@ -1112,7 +1234,6 @@
       const konfirmasi = confirm(
         "Atur ulang Diagram Total Kas ke 0 UIC?\n\n" +
         "• Semua catatan Pemasukan & Pengeluaran akan dihapus\n" +
-        "• Saldo kas seluruh anggota akan direset menjadi 0 UIC\n" +
         "• Data anggota & tunggakan tetap tersimpan"
       );
       if (!konfirmasi) return;
@@ -1120,12 +1241,6 @@
       const batch = writeBatch(db);
       state.transactions.forEach((t) => {
         batch.delete(doc(db, "transactions", t.id));
-      });
-      state.members.forEach((m) => {
-        batch.update(doc(db, "members", m.id), {
-          balance: 0,
-          updatedAt: Date.now()
-        });
       });
 
       await batch.commit();
@@ -1135,7 +1250,7 @@
     window.clearTransactionHistory = async () => {
       if (!state.currentAdmin) return;
       if (state.transactions.length === 0) return alert("Histori kas sudah kosong.");
-      if (!confirm(`Hapus semua (${state.transactions.length}) catatan di Histori Kas Terbaru? Saldo & tunggakan anggota tidak berubah.`)) return;
+      if (!confirm(`Hapus semua (${state.transactions.length}) catatan di Histori Kas Terbaru?`)) return;
 
       const batch = writeBatch(db);
       state.transactions.forEach((t) => {
@@ -1159,8 +1274,12 @@
     };
 
     window.exportCSV = () => {
-      const rows = [["Nama", "Username", "Jabatan", "No HP", "Saldo (UIC)", "Tunggakan (UIC)"]];
-      state.members.forEach(m => rows.push([m.name, m.username, m.role, m.phone || "-", m.balance, m.arrears]));
+      const rows = [["Nama", "Username", "Jabatan", "No HP", "Hari Lunas", "Sisa Hari", "Tunggakan (UIC)"]];
+      state.members.forEach(m => {
+        const paidDays = Number(m.paidDays || 0);
+        const remainingDays = calcRemainingDays(m.arrears);
+        rows.push([m.name, m.username, m.role, m.phone || "-", paidDays, remainingDays, m.arrears]);
+      });
       const csv = rows.map(r => r.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       const url = URL.createObjectURL(blob);
