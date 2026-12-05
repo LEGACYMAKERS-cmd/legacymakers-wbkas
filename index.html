@@ -206,7 +206,7 @@
         <div>
           <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
           <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
-          <p class="text-xs text-slate-400 mt-0.5">1.000 UIC = 1 hari pada kalender kas. Sertakan bukti .JPG agar Admin dapat memverifikasi setoran.</p>
+          <p class="text-xs text-slate-400 mt-0.5">1.000 UIC = 1 hari. Upload foto bukti pembayaran (.JPG) — bukti hanya dapat dilihat oleh Admin.</p>
         </div>
         <form onsubmit="submitPayment(event)" class="space-y-3">
           <div>
@@ -217,24 +217,24 @@
           </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Nominal Setoran (UIC)</label>
-            <input id="payAmount" required type="number" min="1" placeholder="Contoh: 10000 (10 hari)"
+            <input id="payAmount" required type="number" min="1" placeholder="Contoh: 10000"
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Catatan / Metode Transfer</label>
-            <input id="payNote" type="text" placeholder="Transfer brankas / jam transfer"
+            <input id="payNote" type="text" placeholder="Transfer brankas / bukti chat"
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
           <div>
-            <label class="text-xs text-slate-300 font-semibold">Bukti Pembayaran (.jpg / .jpeg)</label>
+            <label class="text-xs text-slate-300 font-semibold">Upload Foto Bukti (.jpg / .jpeg)</label>
             <input id="payProofInput" onchange="handleProofFileChange(event)" type="file" accept=".jpg,.jpeg,image/jpeg" required
               class="w-full mt-1 text-xs text-slate-300 file:mr-3 file:py-2.5 file:px-3.5 file:rounded-xl file:border file:border-sky-400/30 file:text-xs file:font-bold file:bg-sky-500/20 file:text-sky-300 hover:file:bg-sky-500/30 bg-[#070D1F] rounded-xl border border-sky-500/25 p-1.5" />
-            <p class="text-[10px] text-slate-400 mt-1">Format wajib .JPG / .JPEG · Maksimal 2 MB (otomatis dikompres)</p>
+            <p class="text-[10px] text-slate-400 mt-1">Format .JPG / .JPEG · Maksimal 2 MB · Hanya terlihat oleh Admin</p>
           </div>
 
           <div id="payProofPreviewBox" class="hidden rounded-xl bg-[#080F24] border border-sky-500/20 p-2.5 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-sky-300">Pratinjau Bukti Bayar</span>
+              <span class="text-[11px] font-bold text-sky-300">Pratinjau Foto Bukti</span>
               <button type="button" onclick="clearProofPreview()" class="text-[11px] font-bold text-rose-400 hover:text-rose-300">
                 ✕ Hapus Foto
               </button>
@@ -298,11 +298,11 @@
     </div>
   </nav>
 
-  <!-- MODAL LIHAT BUKTI BAYAR -->
+  <!-- MODAL LIHAT BUKTI BAYAR (ADMIN ONLY) -->
   <div id="proofModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('proofModal')">
     <div class="glass-card w-full max-w-md rounded-3xl p-4 space-y-3 border border-sky-400/30" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-white">Bukti Pembayaran (.JPG)</h3>
+        <h3 class="text-sm font-extrabold text-white">Bukti Pembayaran (.JPG · Khusus Admin)</h3>
         <button onclick="closeModal('proofModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
       <img id="proofModalImg" src="" alt="Bukti Bayar Penuh" class="w-full max-h-[70vh] object-contain rounded-xl bg-[#050A18]" />
@@ -543,7 +543,7 @@
       const year = now.getFullYear();
       const month = now.getMonth();
       const monthLabel = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-      const firstDayIndex = new Date(year, month, 1).getDay(); // 0 = Min
+      const firstDayIndex = new Date(year, month, 1).getDay();
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const dayHeaders = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
@@ -697,7 +697,7 @@
     };
 
     window.openProofModal = (src) => {
-      if (!src) return;
+      if (!state.currentAdmin || !src) return;
       document.getElementById("proofModalImg").src = src;
       document.getElementById("proofModal").classList.remove("hidden");
     };
@@ -914,6 +914,33 @@
                 ? 'bg-rose-500/20 text-rose-300'
                 : 'bg-amber-500/20 text-amber-300';
 
+          let proofBlock = `<p class="text-[10px] text-slate-500 italic">Tidak ada lampiran foto bukti.</p>`;
+          if (s.proofImage) {
+            if (isAdmin) {
+              proofBlock = `
+                <div class="pt-1 space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-emerald-300">🔒 Bukti Foto (.JPG · Khusus Admin)</span>
+                  </div>
+                  <img src="${s.proofImage}" alt="Bukti Pembayaran ${escapeHTML(s.name)}"
+                    onclick="openProofModal(this.src)"
+                    class="w-full max-h-44 object-contain rounded-xl bg-[#050A18] border border-sky-500/20 cursor-pointer active:opacity-90 transition" />
+                  <button type="button" onclick="openProofModal('${s.proofImage}')"
+                    class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[11px] font-bold text-sky-300 transition">
+                    🔍 Perbesar Bukti .JPG
+                  </button>
+                </div>
+              `;
+            } else {
+              proofBlock = `
+                <div class="rounded-lg bg-[#050A18] border border-sky-500/15 px-2.5 py-1.5 flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <span>🔒</span>
+                  <span>Bukti foto terlampir (hanya dapat dilihat oleh Admin)</span>
+                </div>
+              `;
+            }
+          }
+
           return `
           <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/15 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
@@ -924,19 +951,7 @@
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHTML(s.status || 'Menunggu')}</span>
             </div>
 
-            ${s.proofImage ? `
-              <div class="pt-1 space-y-1.5">
-                <img src="${s.proofImage}" alt="Bukti Pembayaran ${escapeHTML(s.name)}"
-                  onclick="openProofModal(this.src)"
-                  class="w-full max-h-44 object-contain rounded-xl bg-[#050A18] border border-sky-500/20 cursor-pointer active:opacity-90 transition" />
-                <button type="button" onclick="openProofModal('${s.proofImage}')"
-                  class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[11px] font-bold text-sky-300 transition">
-                  🔍 Perbesar Bukti .JPG
-                </button>
-              </div>
-            ` : `
-              <p class="text-[10px] text-slate-500 italic">Tidak ada lampiran foto bukti.</p>
-            `}
+            ${proofBlock}
 
             ${isAdmin && s.status === 'Menunggu' ? `
               <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1154,7 +1169,7 @@
       });
       e.target.reset();
       window.clearProofPreview();
-      alert("Pengajuan pembayaran beserta bukti .JPG terkirim ke database!");
+      alert("Pengajuan pembayaran beserta foto bukti terkirim (hanya dapat dilihat oleh Admin)!");
     };
 
     window.approveSubmission = async (id, name, amount) => {
