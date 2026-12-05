@@ -99,7 +99,7 @@
           <div class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3">
             <p class="text-[11px] text-slate-400 font-medium">Total tunggakan KAS</p>
             <p id="totalArrearsText" class="text-lg font-extrabold text-rose-400 mt-0.5">0 UIC</p>
-            <p class="text-[10px] text-slate-500 mt-0.5">Tarif: 1.000 UIC = 1 hari</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">Ceklist kalender: 1 hari = 1.000 UIC</p>
           </div>
           <div class="rounded-xl bg-[#080F24] border border-sky-500/20 p-3">
             <p class="text-[11px] text-slate-400 font-medium">Tunggakan ≥ 7.000 UIC</p>
@@ -206,7 +206,7 @@
         <div>
           <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
           <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
-          <p class="text-xs text-slate-400 mt-0.5">1.000 UIC = 1 hari. Upload foto bukti pembayaran (.JPG) — bukti hanya dapat dilihat oleh Admin.</p>
+          <p class="text-xs text-slate-400 mt-0.5">1 hari = 1.000 UIC. Upload foto bukti pembayaran (.JPG) — bukti hanya dapat dilihat oleh Admin.</p>
         </div>
         <form onsubmit="submitPayment(event)" class="space-y-3">
           <div>
@@ -217,7 +217,7 @@
           </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Nominal Setoran (UIC)</label>
-            <input id="payAmount" required type="number" min="1" placeholder="Contoh: 10000"
+            <input id="payAmount" required type="number" min="1000" step="1000" placeholder="Contoh: 10000 (10 hari)"
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
           <div>
@@ -394,12 +394,12 @@
         </select>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="text-[11px] text-slate-400">Hari Lunas (Hari)</label>
-            <input id="mBalance" type="number" min="0" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+            <label class="text-[11px] text-slate-400">Jumlah Hari Lunas (1–31)</label>
+            <input id="mCheckedCount" type="number" min="0" max="31" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
           </div>
           <div>
-            <label class="text-[11px] text-slate-400">Tunggakan (UIC)</label>
-            <input id="mArrears" type="number" min="0" value="0" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
+            <label class="text-[11px] text-slate-400">Tarif Per Hari</label>
+            <input type="text" readonly value="1.000 UIC / hari" class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#050A18] border border-sky-500/15 text-sky-300 font-bold" />
           </div>
         </div>
         <button type="submit" class="w-full min-h-[46px] rounded-xl bg-sky-500 text-slate-950 font-extrabold text-sm">
@@ -452,6 +452,36 @@
 
     const DAILY_RATE = 1000;
 
+    function getCurrentMonthInfo() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+      const monthLabel = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+      const firstDayIndex = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      return { year, month, monthKey, monthLabel, firstDayIndex, daysInMonth };
+    }
+
+    function getMemberCheckedDays(member) {
+      const { monthKey, daysInMonth } = getCurrentMonthInfo();
+      if (member.calendarMonth === monthKey && Array.isArray(member.checkedDays)) {
+        return [...new Set(member.checkedDays.map(Number).filter(d => d >= 1 && d <= daysInMonth))].sort((a, b) => a - b);
+      }
+      const fallbackCount = Math.min(daysInMonth, Math.max(0, Number(member.paidDays || 0)));
+      return Array.from({ length: fallbackCount }, (_, idx) => idx + 1);
+    }
+
+    function calcMemberMetrics(member) {
+      const { daysInMonth } = getCurrentMonthInfo();
+      const checkedDays = getMemberCheckedDays(member);
+      const checkedCount = checkedDays.length;
+      const uncheckedCount = Math.max(0, daysInMonth - checkedCount);
+      const paidUIC = checkedCount * DAILY_RATE;
+      const arrearsUIC = uncheckedCount * DAILY_RATE;
+      return { daysInMonth, checkedDays, checkedCount, uncheckedCount, paidUIC, arrearsUIC };
+    }
+
     const DEFAULT_ADMINS = [
       { id: "slot_1", slot: 1, role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
       { id: "slot_2", slot: 2, role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
@@ -482,13 +512,16 @@
       }
       const memberSnap = await getDocs(collection(db, "members"));
       if (memberSnap.empty) {
+        const { monthKey, daysInMonth } = getCurrentMonthInfo();
         await addDoc(collection(db, "members"), {
           name: "JASON_CLAUS", username: "@JASON", phone: "081234567890",
-          role: "Consigliere", paidDays: 0, arrears: 30000, createdAt: Date.now()
+          role: "Consigliere", calendarMonth: monthKey, checkedDays: [],
+          paidDays: 0, arrears: daysInMonth * DAILY_RATE, createdAt: Date.now()
         });
         await addDoc(collection(db, "members"), {
           name: "AMOY_CLAUS", username: "@AMOY", phone: "081298765432",
-          role: "Member", paidDays: 0, arrears: 30000, createdAt: Date.now()
+          role: "Member", calendarMonth: monthKey, checkedDays: [],
+          paidDays: 0, arrears: daysInMonth * DAILY_RATE, createdAt: Date.now()
         });
       }
     }
@@ -536,19 +569,12 @@
 
     const formatUIC = (num) => Number(num || 0).toLocaleString("id-ID") + " UIC";
     const formatDays = (days) => `${Math.max(0, Number(days || 0)).toLocaleString("id-ID")} hari`;
-    const calcRemainingDays = (arrears) => Math.max(0, Math.ceil(Number(arrears || 0) / DAILY_RATE));
 
-    function buildMemberCalendarHTML(memberId, paidDays, remainingDays, isAdmin) {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const monthLabel = now.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
-      const firstDayIndex = new Date(year, month, 1).getDay();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
+    function buildChecklistCalendarHTML(memberId, metrics, isAdmin) {
+      const { monthLabel, firstDayIndex, daysInMonth } = getCurrentMonthInfo();
+      const { checkedDays, checkedCount, uncheckedCount, paidUIC, arrearsUIC } = metrics;
+      const checkedSet = new Set(checkedDays);
       const dayHeaders = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-
-      const paidCount = Math.max(0, Number(paidDays || 0));
-      const remCount = Math.max(0, Number(remainingDays || 0));
 
       let cells = dayHeaders
         .map(d => `<div class="text-center text-[9px] font-bold text-slate-400 py-0.5">${d}</div>`)
@@ -559,25 +585,24 @@
       }
 
       for (let day = 1; day <= daysInMonth; day++) {
-        let boxClass = "bg-[#0A132C] text-slate-500 border-slate-800/80";
-        let titleText = `Tanggal ${day} (Belum terjadwal)`;
-
-        if (day <= paidCount) {
-          boxClass = "bg-emerald-500/25 text-emerald-300 border-emerald-400/50 font-extrabold";
-          titleText = `Tanggal ${day}: Lunas`;
-        } else if (day <= paidCount + remCount) {
-          boxClass = "bg-rose-500/20 text-rose-300 border-rose-400/45 font-bold";
-          titleText = `Tanggal ${day}: Sisa Tunggakan (1.000 UIC)`;
-        }
+        const isChecked = checkedSet.has(day);
+        const boxClass = isChecked
+          ? "bg-emerald-500/25 text-emerald-300 border-emerald-400/60 font-extrabold shadow-sm shadow-emerald-500/15"
+          : "bg-rose-500/15 text-rose-300 border-rose-400/35 font-semibold";
+        const statusMark = isChecked ? "✓" : "□";
+        const titleText = isChecked
+          ? `Tanggal ${day}: Terceklist / Lunas (1.000 UIC)`
+          : `Tanggal ${day}: Belum diceklist (Tunggakan 1.000 UIC)`;
 
         const clickAttr = isAdmin
-          ? `onclick="toggleCalendarDay('${memberId}', ${day})" title="${titleText} · Klik untuk atur hari lunas"`
+          ? `onclick="toggleChecklistDay('${memberId}', ${day})" title="${titleText} · Klik untuk ceklist/batal"`
           : `title="${titleText}"`;
 
         cells += `
           <button type="button" ${clickAttr}
-            class="h-6 rounded-md border text-[10px] flex items-center justify-center transition ${boxClass} ${isAdmin ? 'cursor-pointer active:scale-90' : 'cursor-default'}">
-            ${day}
+            class="h-8 rounded-lg border text-[10px] flex flex-col items-center justify-center leading-none transition ${boxClass} ${isAdmin ? 'cursor-pointer active:scale-90 hover:border-sky-400' : 'cursor-default'}">
+            <span>${day}</span>
+            <span class="text-[8px] mt-0.5">${statusMark}</span>
           </button>
         `;
       }
@@ -585,37 +610,51 @@
       return `
         <div class="rounded-xl bg-[#070D1F] p-2.5 border border-sky-500/15 space-y-2">
           <div class="flex items-center justify-between gap-2 text-[10px]">
-            <span class="font-bold text-sky-300 uppercase tracking-wide">📅 Kalender · ${monthLabel}</span>
-            <div class="flex items-center gap-2">
-              <span class="flex items-center gap-1 text-emerald-300"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span> Lunas</span>
-              <span class="flex items-center gap-1 text-rose-300"><span class="w-2 h-2 rounded-sm bg-rose-400"></span> Sisa</span>
-            </div>
+            <span class="font-bold text-sky-300 uppercase tracking-wide">☑️ Ceklist Kalender · ${monthLabel}</span>
+            <span class="text-[10px] font-bold text-slate-300">1 hari = 1.000 UIC</span>
           </div>
           <div class="grid grid-cols-7 gap-1">
             ${cells}
           </div>
-          ${isAdmin ? `<p class="text-[9px] text-slate-400 text-right">Ketuk tanggal pada kalender untuk atur Hari Lunas</p>` : ''}
+          <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+            <div class="rounded-lg bg-[#0A132C] px-2.5 py-1.5 flex items-center justify-between border border-emerald-500/25">
+              <span class="text-slate-400">Ceklist (${checkedCount} hr)</span>
+              <span class="font-extrabold text-emerald-400">${formatUIC(paidUIC)}</span>
+            </div>
+            <div class="rounded-lg bg-[#0A132C] px-2.5 py-1.5 flex items-center justify-between border border-rose-500/25">
+              <span class="text-slate-400">Sisa (${uncheckedCount} hr)</span>
+              <span class="font-extrabold ${arrearsUIC > 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatUIC(arrearsUIC)}</span>
+            </div>
+          </div>
+          ${isAdmin ? `<p class="text-[9px] text-sky-300/75 text-right">Ketuk tanggal pada kalender untuk ceklist / hapus ceklist (1.000 UIC)</p>` : ''}
         </div>
       `;
     }
 
-    window.toggleCalendarDay = async (memberId, targetPaidDays) => {
+    window.toggleChecklistDay = async (memberId, dayNumber) => {
       if (!state.currentAdmin) return;
       const member = state.members.find(m => m.id === memberId);
       if (!member) return;
 
-      const currentPaid = Number(member.paidDays || 0);
-      const currentArrears = Number(member.arrears || 0);
-      const currentRem = calcRemainingDays(currentArrears);
-      const totalObligationDays = currentPaid + currentRem;
+      const { monthKey, daysInMonth } = getCurrentMonthInfo();
+      const currentChecked = getMemberCheckedDays(member);
+      const set = new Set(currentChecked);
 
-      const nextPaid = targetPaidDays === currentPaid ? Math.max(0, targetPaidDays - 1) : targetPaidDays;
-      const nextRem = Math.max(0, totalObligationDays - nextPaid);
-      const nextArrears = nextRem * DAILY_RATE;
+      if (set.has(dayNumber)) {
+        set.delete(dayNumber);
+      } else {
+        set.add(dayNumber);
+      }
+
+      const nextChecked = Array.from(set).sort((a, b) => a - b);
+      const nextPaidDays = nextChecked.length;
+      const nextArrears = Math.max(0, daysInMonth - nextPaidDays) * DAILY_RATE;
 
       await updateDoc(doc(db, "members", memberId), {
-        paidDays: nextPaid,
-        balance: nextPaid,
+        calendarMonth: monthKey,
+        checkedDays: nextChecked,
+        paidDays: nextPaidDays,
+        balance: nextPaidDays * DAILY_RATE,
         arrears: nextArrears,
         updatedAt: Date.now()
       });
@@ -706,7 +745,10 @@
       const dl = document.getElementById("memberSuggestions");
       if (!dl) return;
       dl.innerHTML = state.members
-        .map(m => `<option value="${m.name}">${m.username} (Sisa: ${formatDays(calcRemainingDays(m.arrears))} · Tunggakan: ${formatUIC(m.arrears)})</option>`)
+        .map(m => {
+          const metrics = calcMemberMetrics(m);
+          return `<option value="${m.name}">${m.username} (Ceklist: ${metrics.checkedCount}/${metrics.daysInMonth} hari · Tunggakan: ${formatUIC(metrics.arrearsUIC)})</option>`;
+        })
         .join("");
     }
 
@@ -799,27 +841,33 @@
       const q = (document.getElementById("searchInput").value || "").toLowerCase();
       const isAdmin = Boolean(state.currentAdmin);
 
-      const filtered = state.members
+      const enriched = state.members.map(m => ({
+        ...m,
+        metrics: calcMemberMetrics(m)
+      }));
+
+      const filtered = enriched
         .filter(m =>
           m.name.toLowerCase().includes(q) ||
           m.username.toLowerCase().includes(q) ||
           (m.phone || "").includes(q)
         )
-        .sort((a, b) => (b.arrears >= 7000 ? 1 : 0) - (a.arrears >= 7000 ? 1 : 0) || b.arrears - a.arrears);
+        .sort((a, b) =>
+          (b.metrics.arrearsUIC >= 7000 ? 1 : 0) - (a.metrics.arrearsUIC >= 7000 ? 1 : 0) ||
+          b.metrics.arrearsUIC - a.metrics.arrearsUIC
+        );
 
       document.getElementById("totalMembersBadge").textContent = `${state.members.length} anggota`;
-      const totalArrears = state.members.reduce((sum, m) => sum + Number(m.arrears || 0), 0);
-      const highCount = state.members.filter(m => Number(m.arrears || 0) >= 7000).length;
+      const totalArrears = enriched.reduce((sum, m) => sum + m.metrics.arrearsUIC, 0);
+      const highCount = enriched.filter(m => m.metrics.arrearsUIC >= 7000).length;
       document.getElementById("totalArrearsText").textContent = formatUIC(totalArrears);
       document.getElementById("highArrearsCount").textContent = highCount;
 
       const listEl = document.getElementById("memberList");
       listEl.innerHTML = filtered.map(m => {
-        const paidDays = Number(m.paidDays || 0);
-        const remainingDays = calcRemainingDays(m.arrears);
-        const calendarHTML = buildMemberCalendarHTML(m.id, paidDays, remainingDays, isAdmin);
+        const calendarHTML = buildChecklistCalendarHTML(m.id, m.metrics, isAdmin);
         return `
-        <div class="glass-card rounded-2xl p-3.5 space-y-2.5 border ${m.arrears >= 7000 ? 'border-rose-500/40' : 'border-sky-500/15'}">
+        <div class="glass-card rounded-2xl p-3.5 space-y-2.5 border ${m.metrics.arrearsUIC >= 7000 ? 'border-rose-500/40' : 'border-sky-500/15'}">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3">
               <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 font-extrabold text-sm">
@@ -840,29 +888,17 @@
               </div>
             ` : ''}
           </div>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15">
-              <span class="text-slate-400">Hari Lunas</span>
-              <span class="font-extrabold text-emerald-400">${formatDays(paidDays)}</span>
-            </div>
-            <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15">
-              <span class="text-slate-400">Sisa Hari</span>
-              <span class="font-extrabold ${remainingDays > 0 ? 'text-amber-300' : 'text-emerald-400'}">${formatDays(remainingDays)}</span>
-            </div>
-          </div>
           ${calendarHTML}
-          <div class="rounded-xl bg-[#070D1F] px-3 py-2 flex items-center justify-between border border-sky-500/15 text-xs">
-            <span class="text-slate-400">Tunggakan</span>
-            <span class="font-extrabold ${m.arrears > 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatUIC(m.arrears)}</span>
-          </div>
         </div>
       `;
       }).join("");
     };
 
     function renderAnalytics() {
-      const totalPaidDays = state.members.reduce((s, m) => s + Number(m.paidDays || 0), 0);
-      const totalArrears = state.members.reduce((s, m) => s + Number(m.arrears || 0), 0);
+      const enriched = state.members.map(m => calcMemberMetrics(m));
+      const totalCheckedDays = enriched.reduce((s, m) => s + m.checkedCount, 0);
+      const totalArrears = enriched.reduce((s, m) => s + m.arrearsUIC, 0);
+
       const txIncome = state.transactions
         .filter(t => t.type === "income")
         .reduce((s, t) => s + Number(t.amount || 0), 0);
@@ -875,7 +911,7 @@
       const sumAll = totalIncome + txExpense + totalArrears;
 
       document.getElementById("netCashDisplay").textContent = formatUIC(netCash);
-      document.getElementById("incomeLegend").textContent = `${formatUIC(totalIncome)} (${formatDays(totalPaidDays)} lunas)`;
+      document.getElementById("incomeLegend").textContent = `${formatUIC(totalIncome)} (${formatDays(totalCheckedDays)} ceklist)`;
       document.getElementById("expenseLegend").textContent = formatUIC(txExpense);
       document.getElementById("arrearsLegend").textContent = formatUIC(totalArrears);
 
@@ -1090,22 +1126,21 @@
       document.getElementById("mUser").value = "";
       document.getElementById("mPhone").value = "";
       document.getElementById("mRole").value = "Member";
-      document.getElementById("mBalance").value = 0;
-      document.getElementById("mArrears").value = 0;
+      document.getElementById("mCheckedCount").value = 0;
       document.getElementById("memberModal").classList.remove("hidden");
     };
 
     window.openEditMember = (id) => {
       const m = state.members.find(x => x.id === id);
       if (!m) return;
+      const metrics = calcMemberMetrics(m);
       document.getElementById("memberModalTitle").textContent = "Edit Data Anggota";
       document.getElementById("editMemberId").value = m.id;
       document.getElementById("mName").value = m.name;
       document.getElementById("mUser").value = m.username;
       document.getElementById("mPhone").value = m.phone || "";
       document.getElementById("mRole").value = m.role;
-      document.getElementById("mBalance").value = Number(m.paidDays || 0);
-      document.getElementById("mArrears").value = m.arrears;
+      document.getElementById("mCheckedCount").value = metrics.checkedCount;
       document.getElementById("memberModal").classList.remove("hidden");
     };
 
@@ -1113,15 +1148,37 @@
       e.preventDefault();
       if (!state.currentAdmin) return;
       const id = document.getElementById("editMemberId").value;
-      const paidDays = Math.max(0, Number(document.getElementById("mBalance").value || 0));
+      const { monthKey, daysInMonth } = getCurrentMonthInfo();
+      const targetCount = Math.min(daysInMonth, Math.max(0, Number(document.getElementById("mCheckedCount").value || 0)));
+
+      let nextChecked = [];
+      if (id) {
+        const existing = state.members.find(x => x.id === id);
+        const currentChecked = existing ? getMemberCheckedDays(existing) : [];
+        if (targetCount <= currentChecked.length) {
+          nextChecked = currentChecked.slice(0, targetCount);
+        } else {
+          const set = new Set(currentChecked);
+          for (let d = 1; d <= daysInMonth && set.size < targetCount; d++) {
+            set.add(d);
+          }
+          nextChecked = Array.from(set).sort((a, b) => a - b);
+        }
+      } else {
+        nextChecked = Array.from({ length: targetCount }, (_, i) => i + 1);
+      }
+
+      const arrearsUIC = Math.max(0, daysInMonth - nextChecked.length) * DAILY_RATE;
       const payload = {
         name: document.getElementById("mName").value.trim(),
         username: document.getElementById("mUser").value.trim(),
         phone: document.getElementById("mPhone").value.trim(),
         role: document.getElementById("mRole").value,
-        paidDays,
-        balance: paidDays,
-        arrears: Math.max(0, Number(document.getElementById("mArrears").value || 0)),
+        calendarMonth: monthKey,
+        checkedDays: nextChecked,
+        paidDays: nextChecked.length,
+        balance: nextChecked.length * DAILY_RATE,
+        arrears: arrearsUIC,
         updatedAt: Date.now()
       };
       if (id) {
@@ -1176,6 +1233,7 @@
       if (!state.currentAdmin) return;
       const bayar = Number(amount || 0);
       const keyword = name.trim().toLowerCase();
+      const { monthKey, daysInMonth } = getCurrentMonthInfo();
 
       const matchedMember = state.members.find(m =>
         m.name.trim().toLowerCase() === keyword ||
@@ -1203,16 +1261,26 @@
 
         if (hasMember) {
           const mData = memberSnap.data();
-          const oldArrears = Number(mData.arrears || 0);
-          const oldPaidDays = Number(mData.paidDays || 0);
-          const newArrears = Math.max(0, oldArrears - bayar);
-          const daysPaidNow = Math.floor(bayar / DAILY_RATE);
-          const newPaidDays = oldPaidDays + daysPaidNow;
+          const currentChecked = getMemberCheckedDays(mData);
+          const set = new Set(currentChecked);
+          let daysToAdd = Math.floor(bayar / DAILY_RATE);
+
+          for (let d = 1; d <= daysInMonth && daysToAdd > 0; d++) {
+            if (!set.has(d)) {
+              set.add(d);
+              daysToAdd--;
+            }
+          }
+
+          const nextChecked = Array.from(set).sort((a, b) => a - b);
+          const nextArrears = Math.max(0, daysInMonth - nextChecked.length) * DAILY_RATE;
 
           transaction.update(memberRef, {
-            arrears: newArrears,
-            paidDays: newPaidDays,
-            balance: newPaidDays,
+            calendarMonth: monthKey,
+            checkedDays: nextChecked,
+            paidDays: nextChecked.length,
+            balance: nextChecked.length * DAILY_RATE,
+            arrears: nextArrears,
             updatedAt: Date.now()
           });
         }
@@ -1229,13 +1297,13 @@
       });
 
       if (!matchedMember) {
-        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga hari lunas & tunggakan individu belum terpotong otomatis.`);
+        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga ceklist kalender belum terisi otomatis.`);
       }
     };
 
     window.rejectSubmission = async (id, name) => {
       if (!state.currentAdmin) return;
-      if (!confirm(`Tolak pengajuan pembayaran dari "${name}"? Hari lunas, sisa hari, dan tunggakan tidak akan diubah.`)) return;
+      if (!confirm(`Tolak pengajuan pembayaran dari "${name}"? Ceklist kalender dan tunggakan tidak akan diubah.`)) return;
 
       await updateDoc(doc(db, "submissions", id), {
         status: "Ditolak",
@@ -1249,7 +1317,7 @@
       const konfirmasi = confirm(
         "Atur ulang Diagram Total Kas ke 0 UIC?\n\n" +
         "• Semua catatan Pemasukan & Pengeluaran akan dihapus\n" +
-        "• Data anggota & tunggakan tetap tersimpan"
+        "• Ceklist kalender anggota tetap tersimpan"
       );
       if (!konfirmasi) return;
 
@@ -1264,50 +1332,4 @@
 
     window.clearTransactionHistory = async () => {
       if (!state.currentAdmin) return;
-      if (state.transactions.length === 0) return alert("Histori kas sudah kosong.");
-      if (!confirm(`Hapus semua (${state.transactions.length}) catatan di Histori Kas Terbaru?`)) return;
-
-      const batch = writeBatch(db);
-      state.transactions.forEach((t) => {
-        batch.delete(doc(db, "transactions", t.id));
-      });
-      await batch.commit();
-      alert("Histori kas berhasil dibersihkan!");
-    };
-
-    window.clearSubmissionHistory = async () => {
-      if (!state.currentAdmin) return;
-      if (state.submissions.length === 0) return alert("Riwayat pengajuan sudah kosong.");
-      if (!confirm(`Hapus semua (${state.submissions.length}) riwayat pengajuan pembayaran?`)) return;
-
-      const batch = writeBatch(db);
-      state.submissions.forEach((s) => {
-        batch.delete(doc(db, "submissions", s.id));
-      });
-      await batch.commit();
-      alert("Riwayat pengajuan berhasil dibersihkan!");
-    };
-
-    window.exportCSV = () => {
-      const rows = [["Nama", "Username", "Jabatan", "No HP", "Hari Lunas", "Sisa Hari", "Tunggakan (UIC)"]];
-      state.members.forEach(m => {
-        const paidDays = Number(m.paidDays || 0);
-        const remainingDays = calcRemainingDays(m.arrears);
-        rows.push([m.name, m.username, m.role, m.phone || "-", paidDays, remainingDays, m.arrears]);
-      });
-      const csv = rows.map(r => r.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "LEGACYMAKERS_WEBKAS.csv";
-      a.click();
-    };
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    }
-    updateAuthUI();
-  </script>
-</body>
-</html>
+      if (state.transactions.length === 0) return alert("His
