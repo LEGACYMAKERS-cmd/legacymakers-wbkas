@@ -814,8 +814,8 @@
       const isAdmin = Boolean(state.currentAdmin);
       document.getElementById("submissionList").innerHTML = state.submissions.length
         ? state.submissions.map(s => `
-          <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/15 space-y-2">
-            <div class="flex items-center justify-between">
+          <div class="bg-[#080F24] p-3 rounded-xl border border-sky-500/15 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
               <div>
                 <p class="font-bold text-white">${escapeHTML(s.name)} · <span class="text-sky-300">${formatUIC(s.amount)}</span></p>
                 <p class="text-[11px] text-slate-400">${escapeHTML(s.note || 'Tanpa catatan')}</p>
@@ -824,14 +824,21 @@
                 s.status === 'Disetujui' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
               }">${s.status}</span>
             </div>
+
             ${s.proofImage ? `
-              <div class="pt-1">
-                <button type="button" onclick="openProofModal('${s.proofImage}')" class="group relative inline-flex items-center gap-2 rounded-lg overflow-hidden border border-sky-400/30 bg-[#050A18] p-1">
-                  <img src="${s.proofImage}" alt="Bukti Bayar" class="w-12 h-12 object-cover rounded" />
-                  <span class="pr-2 text-[11px] font-semibold text-sky-300 group-hover:text-sky-200">Lihat Bukti .JPG</span>
+              <div class="pt-1 space-y-1.5">
+                <img src="${s.proofImage}" alt="Bukti Pembayaran ${escapeHTML(s.name)}"
+                  onclick="openProofModal(this.src)"
+                  class="w-full max-h-44 object-contain rounded-xl bg-[#050A18] border border-sky-500/20 cursor-pointer active:opacity-90 transition" />
+                <button type="button" onclick="openProofModal('${s.proofImage}')"
+                  class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-[11px] font-bold text-sky-300 transition">
+                  🔍 Perbesar Bukti .JPG
                 </button>
               </div>
-            ` : ''}
+            ` : `
+              <p class="text-[10px] text-slate-500 italic">Tidak ada lampiran foto bukti.</p>
+            `}
+
             ${isAdmin && s.status === 'Menunggu' ? `
               <button onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount})" class="w-full py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs">
                 ✓ Setujui, Tambah Saldo &amp; Kurangi Tunggakan
