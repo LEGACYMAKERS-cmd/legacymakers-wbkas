@@ -52,8 +52,8 @@
         <span id="roleBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800/90 text-sky-300 border border-sky-500/30">
           Mode Lihat
         </span>
-        <button onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition active:scale-95">
-          Admin
+        <button id="headerLoginBtn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition active:scale-95">
+          Login
         </button>
       </div>
     </div>
@@ -67,7 +67,7 @@
       <div class="glass-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">ADMIN · MASTER DATA</p>
+            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">DATA KAS · ANGGOTA</p>
             <h2 class="text-lg font-extrabold text-white">Manajemen Anggota</h2>
           </div>
           <span id="totalMembersBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
@@ -84,7 +84,10 @@
             <span>➕</span> Tambah Anggota
           </button>
           <button id="btnHintView" onclick="openAuthModal()" class="min-h-[44px] rounded-xl bg-blue-950/80 border border-sky-400/30 text-xs font-bold text-sky-300 flex items-center justify-center gap-1.5 active:scale-95 transition">
-            <span>🔐</span> Login 7 Admin
+            <span>🔐</span> Login (8 Slot)
+          </button>
+          <button id="btnMemberQuickPay" onclick="switchTab('bayar')" class="hidden min-h-[44px] rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-extrabold text-emerald-300 flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>💳</span> Ajukan Kas
           </button>
         </div>
 
@@ -200,18 +203,49 @@
       </div>
     </section>
 
-    <!-- PAGE 3: PENGAJUAN PEMBAYARAN -->
+    <!-- PAGE 3: PENGAJUAN PEMBAYARAN (WAJIB LOGIN SLOT 8 MEMBER ATAU ADMIN) -->
     <section id="page-bayar" class="hidden space-y-4">
       <div class="glass-card rounded-2xl p-4 space-y-3">
-        <div>
-          <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN</p>
-          <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran</h2>
-          <p class="text-xs text-slate-400 mt-0.5">1 hari = 1.000 UIC. Upload foto bukti pembayaran (.JPG) — bukti hanya dapat dilihat oleh Admin.</p>
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">KONFIRMASI SETORAN · SLOT 8 MEMBER</p>
+            <h2 class="text-lg font-extrabold text-white">Pengajuan Pembayaran Kas</h2>
+            <p class="text-xs text-slate-400 mt-0.5">1 hari = 1.000 UIC. Upload foto bukti pembayaran (.JPG) — bukti hanya dapat dilihat oleh Admin.</p>
+          </div>
+          <span id="payAccessBadge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 whitespace-nowrap">
+            Terkunci
+          </span>
         </div>
-        <form onsubmit="submitPayment(event)" class="space-y-3">
+
+        <!-- Gerbang Login Slot 8 Member (Muncul jika belum login) -->
+        <div id="payLockNotice" class="rounded-2xl bg-[#080F24] border border-sky-500/25 p-4 text-center space-y-3">
+          <div class="w-11 h-11 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-xl">
+            🔐
+          </div>
+          <div class="space-y-1">
+            <h3 class="text-sm font-extrabold text-white">Login Slot 8 (Member) Diperlukan</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Untuk mencegah pengajuan palsu, silakan masuk menggunakan <strong class="text-sky-300">Slot 8 — Member</strong> untuk membuka formulir pengajuan kas.
+            </p>
+          </div>
+          <button type="button" onclick="openMemberSlotLogin()"
+            class="w-full min-h-[44px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-sky-500/20 active:scale-95 transition">
+            🔑 Masuk dengan Slot 8 (Member)
+          </button>
+        </div>
+
+        <!-- Formulir Pengajuan Kas (Terbuka setelah Login Slot 8 atau Admin) -->
+        <form id="paymentSubmissionForm" onsubmit="submitPayment(event)" class="hidden space-y-3">
+          <div>
+            <label class="text-xs text-slate-300 font-semibold">Pilih Anggota Terdaftar</label>
+            <select id="payMemberSelect" onchange="syncSelectedMemberName()"
+              class="w-full mt-1 min-h-[44px] px-3 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white">
+              <option value="">-- Pilih dari daftar anggota --</option>
+            </select>
+          </div>
           <div>
             <label class="text-xs text-slate-300 font-semibold">Nama / @Username Anggota</label>
-            <input id="payName" required type="text" list="memberSuggestions" placeholder="Contoh: JASON_CLAUS atau @JASON"
+            <input id="payName" required type="text" list="memberSuggestions" placeholder="Otomatis terisi atau ketik manual..."
               class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/25 text-white" />
             <datalist id="memberSuggestions"></datalist>
           </div>
@@ -259,17 +293,19 @@
       </div>
     </section>
 
-    <!-- PAGE 4: KELOLA 7 ADMIN -->
+    <!-- PAGE 4: KELOLA 7 ADMIN + SLOT 8 MEMBER -->
     <section id="page-menu" class="hidden space-y-4">
       <div class="glass-card rounded-2xl p-4 space-y-3">
-        <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">MENU ANGGOTA</p>
-        <h2 class="text-lg font-extrabold text-white">Pengaturan &amp; Akses 7 Admin</h2>
-        <p class="text-xs text-slate-400">Setiap slot pengurus memiliki password terpisah. Pengurus hanya dapat mengubah password slot miliknya sendiri (kecuali Leader).</p>
+        <p class="text-[10px] font-bold tracking-widest text-sky-400 uppercase">MENU AKSES · 8 SLOT</p>
+        <h2 class="text-lg font-extrabold text-white">Pengaturan Akses Admin (1–7) &amp; Member (8)</h2>
+        <p class="text-xs text-slate-400">
+          Slot 1–7 adalah pengurus Admin dengan akses penuh. <strong class="text-sky-300">Slot 8 adalah akun khusus Member</strong> yang hanya berfungsi untuk membuka formulir pengajuan kas.
+        </p>
 
         <div id="adminSlotsList" class="space-y-2.5 pt-1"></div>
 
         <button id="btnLogoutAdmin" onclick="logoutAdmin()" class="hidden w-full min-h-[44px] rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold text-xs">
-          Keluar dari Mode Admin (Kembali ke Mode Lihat)
+          Keluar dari Sesi Login (Kembali ke Mode Lihat)
         </button>
       </div>
     </section>
@@ -309,26 +345,29 @@
     </div>
   </div>
 
-  <!-- MODAL LOGIN 7 ADMIN -->
+  <!-- MODAL LOGIN 7 ADMIN + SLOT 8 MEMBER -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
     <div class="glass-card w-full max-w-md rounded-3xl p-5 space-y-4 border border-sky-400/30">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white">Login Pengurus (7 Slot Admin)</h3>
+        <div>
+          <h3 class="text-base font-extrabold text-white">Login Akses (Slot 1–7 Admin · Slot 8 Member)</h3>
+          <p class="text-[11px] text-sky-300/80">Pilih Slot 8 jika Anda Member yang ingin mengajukan kas</p>
+        </div>
         <button onclick="closeModal('authModal')" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
       </div>
       <div class="space-y-3">
         <div>
-          <label class="text-xs text-slate-300 font-semibold">Pilih Slot Pengurus</label>
+          <label class="text-xs text-slate-300 font-semibold">Pilih Slot Akses</label>
           <select id="loginSlotSelect" class="w-full mt-1 min-h-[44px] px-3 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white"></select>
         </div>
         <div>
-          <label class="text-xs text-slate-300 font-semibold">Password Admin</label>
+          <label class="text-xs text-slate-300 font-semibold">Password Slot</label>
           <input id="loginPasswordInput" type="password" placeholder="Masukkan password slot..."
             class="w-full mt-1 min-h-[44px] px-3.5 rounded-xl bg-[#070D1F] border border-sky-500/30 text-white" />
         </div>
         <p id="loginError" class="hidden text-xs text-rose-400 font-semibold"></p>
         <button onclick="verifyAdminLogin()" class="w-full min-h-[46px] rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm">
-          Masuk Sebagai Admin
+          Masuk Sekarang
         </button>
       </div>
     </div>
@@ -434,7 +473,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
+      initializeFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, getDocs, query, orderBy, runTransaction, writeBatch
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -448,9 +487,44 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, {
+      experimentalForceLongPolling: true,
+      useFetchStreams: false
+    });
 
     const DAILY_RATE = 1000;
+
+    function normalizeKey(str) {
+      return String(str || "")
+        .trim()
+        .toLowerCase()
+        .replace(/^@+/, "")
+        .replace(/[\s_-]+/g, "");
+    }
+
+    function findMatchingMember(inputName, memberIdHint = "") {
+      if (memberIdHint) {
+        const byId = state.members.find(m => m.id === memberIdHint);
+        if (byId) return byId;
+      }
+      const raw = String(inputName || "").trim().toLowerCase();
+      const norm = normalizeKey(inputName);
+      if (!norm) return null;
+
+      return (
+        state.members.find(m =>
+          m.name.trim().toLowerCase() === raw ||
+          m.username.trim().toLowerCase() === raw ||
+          normalizeKey(m.name) === norm ||
+          normalizeKey(m.username) === norm
+        ) ||
+        state.members.find(m =>
+          normalizeKey(m.name).includes(norm) ||
+          normalizeKey(m.username).includes(norm)
+        ) ||
+        null
+      );
+    }
 
     function getCurrentMonthInfo() {
       const now = new Date();
@@ -483,18 +557,19 @@
     }
 
     const DEFAULT_ADMINS = [
-      { id: "slot_1", slot: 1, role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
-      { id: "slot_2", slot: 2, role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
-      { id: "slot_3", slot: 3, role: "Right Hand 1", name: "Admin 3 (Right Hand)", pass: "LM$RightHand77!Web" },
-      { id: "slot_4", slot: 4, role: "Right Hand 2", name: "Admin 4 (Right Hand)", pass: "LM%RHand88@Brankas" },
-      { id: "slot_5", slot: 5, role: "Bendahara", name: "Admin 5 (Bendahara)", pass: "LM&Bendahara26#Kas" },
-      { id: "slot_6", slot: 6, role: "Advisor", name: "Admin 6 (Advisor)", pass: "LM*Advisor55!Family" },
-      { id: "slot_7", slot: 7, role: "Consigliere", name: "Admin 7 (Consigliere)", pass: "LM^Consigliere70!Kas" }
+      { id: "slot_1", slot: 1, accessType: "admin", role: "Leader", name: "Admin 1 (Leader)", pass: "LM#Leader2026!Kas" },
+      { id: "slot_2", slot: 2, accessType: "admin", role: "Underboss", name: "Admin 2 (Underboss)", pass: "LM@Underboss99#UIC" },
+      { id: "slot_3", slot: 3, accessType: "admin", role: "Right Hand 1", name: "Admin 3 (Right Hand)", pass: "LM$RightHand77!Web" },
+      { id: "slot_4", slot: 4, accessType: "admin", role: "Right Hand 2", name: "Admin 4 (Right Hand)", pass: "LM%RHand88@Brankas" },
+      { id: "slot_5", slot: 5, accessType: "admin", role: "Bendahara", name: "Admin 5 (Bendahara)", pass: "LM&Bendahara26#Kas" },
+      { id: "slot_6", slot: 6, accessType: "admin", role: "Advisor", name: "Admin 6 (Advisor)", pass: "LM*Advisor55!Family" },
+      { id: "slot_7", slot: 7, accessType: "admin", role: "Consigliere", name: "Admin 7 (Consigliere)", pass: "LM^Consigliere70!Kas" },
+      { id: "slot_8", slot: 8, accessType: "member", role: "Member (Pengajuan Kas)", name: "Member 8 (Pengajuan Kas)", pass: "LM#Member2026!Kas" }
     ];
 
     let state = {
       admins: [],
-      members: [],
+      members: JSON.parse(localStorage.getItem("lm_cached_members") || "[]"),
       transactions: [],
       submissions: [],
       announcements: [],
@@ -503,35 +578,41 @@
 
     let pendingProofBase64 = "";
 
+    // Helper pembagian hak akses: Admin (Slot 1-7) vs Member (Slot 8)
+    const isFullAdmin = () => Boolean(state.currentAdmin && state.currentAdmin.id !== "slot_8" && state.currentAdmin.accessType !== "member");
+    const isMemberSession = () => Boolean(state.currentAdmin && (state.currentAdmin.id === "slot_8" || state.currentAdmin.accessType === "member"));
+    const canSubmitPayment = () => isFullAdmin() || isMemberSession();
+
+    function setDbStatus(status, titleText) {
+      const dot = document.getElementById("dbStatusDot");
+      if (!dot) return;
+      dot.classList.remove("bg-amber-400", "bg-emerald-400", "bg-rose-500", "animate-pulse");
+      if (status === "ok") {
+        dot.classList.add("bg-emerald-400");
+      } else if (status === "err") {
+        dot.classList.add("bg-rose-500");
+      } else {
+        dot.classList.add("bg-amber-400", "animate-pulse");
+      }
+      dot.title = titleText;
+    }
+
     async function initSeedData() {
       const adminSnap = await getDocs(collection(db, "admin_slots"));
-      if (adminSnap.empty) {
-        for (const a of DEFAULT_ADMINS) {
+      const existingIds = new Set(adminSnap.docs.map(d => d.id));
+      for (const a of DEFAULT_ADMINS) {
+        if (!existingIds.has(a.id)) {
           await setDoc(doc(db, "admin_slots", a.id), a);
         }
       }
-      const memberSnap = await getDocs(collection(db, "members"));
-      if (memberSnap.empty) {
-        const { monthKey, daysInMonth } = getCurrentMonthInfo();
-        await addDoc(collection(db, "members"), {
-          name: "JASON_CLAUS", username: "@JASON", phone: "081234567890",
-          role: "Consigliere", calendarMonth: monthKey, checkedDays: [],
-          paidDays: 0, arrears: daysInMonth * DAILY_RATE, createdAt: Date.now()
-        });
-        await addDoc(collection(db, "members"), {
-          name: "AMOY_CLAUS", username: "@AMOY", phone: "081298765432",
-          role: "Member", calendarMonth: monthKey, checkedDays: [],
-          paidDays: 0, arrears: daysInMonth * DAILY_RATE, createdAt: Date.now()
-        });
-      }
     }
 
-    initSeedData().then(() => {
-      const dot = document.getElementById("dbStatusDot");
-      dot.classList.remove("bg-amber-400", "animate-pulse");
-      dot.classList.add("bg-emerald-400");
-      dot.title = "Terhubung Real-Time ke Firebase";
-    }).catch(err => console.error("Pastikan firebaseConfig sudah diisi:", err));
+    initSeedData()
+      .then(() => setDbStatus("ok", "Terhubung Real-Time ke Firebase"))
+      .catch(err => {
+        console.error("Gagal inisialisasi Firestore:", err);
+        setDbStatus("err", `Gagal terhubung: ${err.code || err.message}`);
+      });
 
     onSnapshot(collection(db, "admin_slots"), (snap) => {
       state.admins = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.slot - b.slot);
@@ -543,14 +624,25 @@
         }
       }
       renderAdminSlots();
-    });
+      updateAuthUI();
+    }, (err) => console.error("admin_slots error:", err));
 
-    onSnapshot(collection(db, "members"), (snap) => {
-      state.members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      window.renderMembers();
-      renderAnalytics();
-      updateMemberSuggestions();
-    });
+    onSnapshot(
+      collection(db, "members"),
+      (snap) => {
+        const serverMembers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        state.members = serverMembers;
+        localStorage.setItem("lm_cached_members", JSON.stringify(serverMembers));
+        setDbStatus("ok", `Terhubung (${serverMembers.length} anggota)`);
+        window.renderMembers();
+        renderAnalytics();
+        updateMemberSuggestions();
+      },
+      (err) => {
+        console.error("members snapshot error:", err);
+        setDbStatus("err", `Error members: ${err.code}`);
+      }
+    );
 
     onSnapshot(query(collection(db, "transactions"), orderBy("createdAt", "desc")), (snap) => {
       state.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -570,7 +662,7 @@
     const formatUIC = (num) => Number(num || 0).toLocaleString("id-ID") + " UIC";
     const formatDays = (days) => `${Math.max(0, Number(days || 0)).toLocaleString("id-ID")} hari`;
 
-    function buildChecklistCalendarHTML(memberId, metrics, isAdmin) {
+    function buildChecklistCalendarHTML(memberId, metrics, adminAllowed) {
       const { monthLabel, firstDayIndex, daysInMonth } = getCurrentMonthInfo();
       const { checkedDays, checkedCount, uncheckedCount, paidUIC, arrearsUIC } = metrics;
       const checkedSet = new Set(checkedDays);
@@ -594,13 +686,13 @@
           ? `Tanggal ${day}: Terceklist / Lunas (1.000 UIC)`
           : `Tanggal ${day}: Belum diceklist (Tunggakan 1.000 UIC)`;
 
-        const clickAttr = isAdmin
+        const clickAttr = adminAllowed
           ? `onclick="toggleChecklistDay('${memberId}', ${day})" title="${titleText} · Klik untuk ceklist/batal"`
           : `title="${titleText}"`;
 
         cells += `
           <button type="button" ${clickAttr}
-            class="h-8 rounded-lg border text-[10px] flex flex-col items-center justify-center leading-none transition ${boxClass} ${isAdmin ? 'cursor-pointer active:scale-90 hover:border-sky-400' : 'cursor-default'}">
+            class="h-8 rounded-lg border text-[10px] flex flex-col items-center justify-center leading-none transition ${boxClass} ${adminAllowed ? 'cursor-pointer active:scale-90 hover:border-sky-400' : 'cursor-default'}">
             <span>${day}</span>
             <span class="text-[8px] mt-0.5">${statusMark}</span>
           </button>
@@ -626,13 +718,13 @@
               <span class="font-extrabold ${arrearsUIC > 0 ? 'text-rose-400' : 'text-emerald-400'}">${formatUIC(arrearsUIC)}</span>
             </div>
           </div>
-          ${isAdmin ? `<p class="text-[9px] text-sky-300/75 text-right">Ketuk tanggal pada kalender untuk ceklist / hapus ceklist (1.000 UIC)</p>` : ''}
+          ${adminAllowed ? `<p class="text-[9px] text-sky-300/75 text-right">Ketuk tanggal pada kalender untuk ceklist / hapus ceklist (1.000 UIC)</p>` : ''}
         </div>
       `;
     }
 
     window.toggleChecklistDay = async (memberId, dayNumber) => {
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       const member = state.members.find(m => m.id === memberId);
       if (!member) return;
 
@@ -650,14 +742,18 @@
       const nextPaidDays = nextChecked.length;
       const nextArrears = Math.max(0, daysInMonth - nextPaidDays) * DAILY_RATE;
 
-      await updateDoc(doc(db, "members", memberId), {
-        calendarMonth: monthKey,
-        checkedDays: nextChecked,
-        paidDays: nextPaidDays,
-        balance: nextPaidDays * DAILY_RATE,
-        arrears: nextArrears,
-        updatedAt: Date.now()
-      });
+      try {
+        await updateDoc(doc(db, "members", memberId), {
+          calendarMonth: monthKey,
+          checkedDays: nextChecked,
+          paidDays: nextPaidDays,
+          balance: nextPaidDays * DAILY_RATE,
+          arrears: nextArrears,
+          updatedAt: Date.now()
+        });
+      } catch (err) {
+        alert(`Gagal menyimpan ceklist ke server: ${err.message}`);
+      }
     };
 
     function formatIndoDateTime(ts) {
@@ -736,37 +832,89 @@
     };
 
     window.openProofModal = (src) => {
-      if (!state.currentAdmin || !src) return;
+      if (!isFullAdmin() || !src) return;
       document.getElementById("proofModalImg").src = src;
       document.getElementById("proofModal").classList.remove("hidden");
     };
 
+    window.syncSelectedMemberName = () => {
+      const sel = document.getElementById("payMemberSelect");
+      const member = state.members.find(m => m.id === sel.value);
+      if (member) {
+        document.getElementById("payName").value = member.name;
+      }
+    };
+
     function updateMemberSuggestions() {
+      const sorted = [...state.members].sort((a, b) => a.name.localeCompare(b.name));
+
+      const sel = document.getElementById("payMemberSelect");
+      if (sel) {
+        const currentVal = sel.value;
+        sel.innerHTML = `<option value="">-- Pilih dari daftar anggota (${sorted.length}) --</option>` +
+          sorted.map(m => {
+            const metrics = calcMemberMetrics(m);
+            return `<option value="${m.id}">${escapeHTML(m.name)} (${escapeHTML(m.username)}) · Sisa ${formatUIC(metrics.arrearsUIC)}</option>`;
+          }).join("");
+        sel.value = currentVal;
+      }
+
       const dl = document.getElementById("memberSuggestions");
-      if (!dl) return;
-      dl.innerHTML = state.members
-        .map(m => {
-          const metrics = calcMemberMetrics(m);
-          return `<option value="${m.name}">${m.username} (Ceklist: ${metrics.checkedCount}/${metrics.daysInMonth} hari · Tunggakan: ${formatUIC(metrics.arrearsUIC)})</option>`;
-        })
-        .join("");
+      if (dl) {
+        dl.innerHTML = sorted
+          .map(m => {
+            const metrics = calcMemberMetrics(m);
+            return `<option value="${escapeHTML(m.name)}">${escapeHTML(m.username)} (Ceklist: ${metrics.checkedCount}/${metrics.daysInMonth} hari · Tunggakan: ${formatUIC(metrics.arrearsUIC)})</option>`;
+          })
+          .join("");
+      }
     }
 
     function updateAuthUI() {
-      const isAdmin = Boolean(state.currentAdmin);
-      document.getElementById("roleBadge").textContent = isAdmin ? `Admin: ${state.currentAdmin.role}` : "Mode Lihat";
-      document.getElementById("roleBadge").className = isAdmin
-        ? "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
-        : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800/90 text-sky-300 border border-sky-500/30";
+      const adminMode = isFullAdmin();
+      const memberMode = isMemberSession();
+      const loggedIn = Boolean(state.currentAdmin);
+      const canPay = canSubmitPayment();
 
-      document.getElementById("btnAddMember").classList.toggle("hidden", !isAdmin);
-      document.getElementById("btnHintView").classList.toggle("hidden", isAdmin);
-      document.getElementById("btnAddTx").classList.toggle("hidden", !isAdmin);
-      document.getElementById("btnResetDiagram").classList.toggle("hidden", !isAdmin);
-      document.getElementById("btnClearTx").classList.toggle("hidden", !isAdmin);
-      document.getElementById("btnClearSubmissions").classList.toggle("hidden", !isAdmin);
-      document.getElementById("infoFormCard").classList.toggle("hidden", !isAdmin);
-      document.getElementById("btnLogoutAdmin").classList.toggle("hidden", !isAdmin);
+      const badge = document.getElementById("roleBadge");
+      if (adminMode) {
+        badge.textContent = `Admin: ${state.currentAdmin.role}`;
+        badge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+      } else if (memberMode) {
+        badge.textContent = "Member · Slot 8";
+        badge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40";
+      } else {
+        badge.textContent = "Mode Lihat";
+        badge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-800/90 text-sky-300 border border-sky-500/30";
+      }
+
+      document.getElementById("headerLoginBtn").textContent = loggedIn ? "Ganti Slot" : "Login";
+
+      // Tombol khusus Admin (Slot 1-7)
+      document.getElementById("btnAddMember").classList.toggle("hidden", !adminMode);
+      document.getElementById("btnAddTx").classList.toggle("hidden", !adminMode);
+      document.getElementById("btnResetDiagram").classList.toggle("hidden", !adminMode);
+      document.getElementById("btnClearTx").classList.toggle("hidden", !adminMode);
+      document.getElementById("btnClearSubmissions").classList.toggle("hidden", !adminMode);
+      document.getElementById("infoFormCard").classList.toggle("hidden", !adminMode);
+
+      // Tombol Login (Mode Lihat) vs Tombol Cepat Ajukan Kas (Member Slot 8)
+      document.getElementById("btnHintView").classList.toggle("hidden", loggedIn);
+      document.getElementById("btnMemberQuickPay").classList.toggle("hidden", !memberMode);
+      document.getElementById("btnLogoutAdmin").classList.toggle("hidden", !loggedIn);
+
+      // Kontrol halaman Ajukan Bayar (Terbuka untuk Slot 8 Member & Slot 1-7 Admin)
+      document.getElementById("payLockNotice").classList.toggle("hidden", canPay);
+      document.getElementById("paymentSubmissionForm").classList.toggle("hidden", !canPay);
+
+      const payAccessBadge = document.getElementById("payAccessBadge");
+      if (canPay) {
+        payAccessBadge.textContent = adminMode ? `Akses Admin (${state.currentAdmin.role})` : "Akses Member (Slot 8)";
+        payAccessBadge.className = "px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 whitespace-nowrap";
+      } else {
+        payAccessBadge.textContent = "Terkunci";
+        payAccessBadge.className = "px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30 whitespace-nowrap";
+      }
 
       window.renderMembers();
       renderSubmissions();
@@ -781,7 +929,7 @@
 
     window.submitAnnouncement = async (e) => {
       e.preventDefault();
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       const text = document.getElementById("infoTextInput").value.trim();
       if (!text) return;
 
@@ -797,14 +945,14 @@
     };
 
     window.deleteAnnouncement = async (id) => {
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       if (confirm("Hapus pengumuman resmi ini?")) {
         await deleteDoc(doc(db, "announcements", id));
       }
     };
 
     function renderAnnouncements() {
-      const isAdmin = Boolean(state.currentAdmin);
+      const adminAllowed = isFullAdmin();
       document.getElementById("infoCountBadge").textContent = `${state.announcements.length} informasi`;
 
       const listEl = document.getElementById("announcementsList");
@@ -825,7 +973,7 @@
                 <p class="text-[10px] text-slate-400">${formatIndoDateTime(item.createdAt)}</p>
               </div>
             </div>
-            ${isAdmin ? `
+            ${adminAllowed ? `
               <button onclick="deleteAnnouncement('${item.id}')" title="Hapus informasi"
                 class="w-8 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 flex items-center justify-center text-xs active:scale-95 transition">
                 🗑️
@@ -839,7 +987,7 @@
 
     window.renderMembers = () => {
       const q = (document.getElementById("searchInput").value || "").toLowerCase();
-      const isAdmin = Boolean(state.currentAdmin);
+      const adminAllowed = isFullAdmin();
 
       const enriched = state.members.map(m => ({
         ...m,
@@ -865,7 +1013,7 @@
 
       const listEl = document.getElementById("memberList");
       listEl.innerHTML = filtered.map(m => {
-        const calendarHTML = buildChecklistCalendarHTML(m.id, m.metrics, isAdmin);
+        const calendarHTML = buildChecklistCalendarHTML(m.id, m.metrics, adminAllowed);
         return `
         <div class="glass-card rounded-2xl p-3.5 space-y-2.5 border ${m.metrics.arrearsUIC >= 7000 ? 'border-rose-500/40' : 'border-sky-500/15'}">
           <div class="flex items-start justify-between gap-2">
@@ -881,10 +1029,10 @@
                 <p class="text-[11px] text-slate-400">${m.username} · <span class="text-emerald-400">Aktif</span></p>
               </div>
             </div>
-            ${isAdmin ? `
+            ${adminAllowed ? `
               <div class="flex items-center gap-1.5">
                 <button onclick="openEditMember('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-bold">Edit</button>
-                <button onclick="deleteMember('${m.id}', '${m.name}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Hapus</button>
+                <button onclick="deleteMember('${m.id}', '${m.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold">Hapus</button>
               </div>
             ` : ''}
           </div>
@@ -940,7 +1088,7 @@
     }
 
     function renderSubmissions() {
-      const isAdmin = Boolean(state.currentAdmin);
+      const adminAllowed = isFullAdmin();
       document.getElementById("submissionList").innerHTML = state.submissions.length
         ? state.submissions.map(s => {
           const badgeClass =
@@ -950,9 +1098,14 @@
                 ? 'bg-rose-500/20 text-rose-300'
                 : 'bg-amber-500/20 text-amber-300';
 
+          const matched = findMatchingMember(s.name, s.memberId || "");
+          const matchTag = matched
+            ? `<span class="text-[10px] text-emerald-400 font-semibold">✓ Terhubung: ${escapeHTML(matched.name)}</span>`
+            : `<span class="text-[10px] text-amber-400 font-semibold">⚠ Nama belum cocok di daftar anggota</span>`;
+
           let proofBlock = `<p class="text-[10px] text-slate-500 italic">Tidak ada lampiran foto bukti.</p>`;
           if (s.proofImage) {
-            if (isAdmin) {
+            if (adminAllowed) {
               proofBlock = `
                 <div class="pt-1 space-y-1.5">
                   <div class="flex items-center justify-between">
@@ -983,19 +1136,20 @@
               <div>
                 <p class="font-bold text-white">${escapeHTML(s.name)} · <span class="text-sky-300">${formatUIC(s.amount)}</span></p>
                 <p class="text-[11px] text-slate-400">${escapeHTML(s.note || 'Tanpa catatan')}</p>
+                ${adminAllowed ? matchTag : ''}
               </div>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${escapeHTML(s.status || 'Menunggu')}</span>
             </div>
 
             ${proofBlock}
 
-            ${isAdmin && s.status === 'Menunggu' ? `
+            ${adminAllowed && s.status === 'Menunggu' ? `
               <div class="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onclick="rejectSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}')"
                   class="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 font-bold text-xs active:scale-95 transition">
                   ✕ Tolak
                 </button>
-                <button type="button" onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount})"
+                <button type="button" onclick="approveSubmission('${s.id}', '${s.name.replace(/'/g, "\\'")}', ${s.amount}, '${s.memberId || ""}')"
                   class="min-h-[38px] py-1.5 px-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs active:scale-95 transition">
                   ✓ Setuju
                 </button>
@@ -1009,24 +1163,34 @@
 
     function renderAdminSlots() {
       const select = document.getElementById("loginSlotSelect");
-      select.innerHTML = state.admins.map(a => `<option value="${a.id}">Slot ${a.slot} — ${a.role}</option>`).join("");
+      const currentSelected = select.value;
+      select.innerHTML = state.admins.map(a =>
+        `<option value="${a.id}">Slot ${a.slot} — ${a.role}</option>`
+      ).join("");
+      if (currentSelected) select.value = currentSelected;
 
-      const isAdmin = Boolean(state.currentAdmin);
+      const loggedIn = Boolean(state.currentAdmin);
       const activeSlotId = state.currentAdmin?.id;
 
       document.getElementById("adminSlotsList").innerHTML = state.admins.map(a => {
-        const canEditSlot = isAdmin && (activeSlotId === "slot_1" || activeSlotId === a.id);
+        const isMemberSlot = a.id === "slot_8" || a.accessType === "member";
+        const canEditSlot = loggedIn && (activeSlotId === "slot_1" || activeSlotId === a.id);
         return `
-          <div class="bg-[#080F24] p-3 rounded-xl border ${activeSlotId === a.id ? 'border-sky-400/50' : 'border-sky-500/20'} flex items-center justify-between gap-2">
+          <div class="bg-[#080F24] p-3 rounded-xl border ${activeSlotId === a.id ? 'border-sky-400/50' : isMemberSlot ? 'border-emerald-500/30' : 'border-sky-500/20'} flex items-center justify-between gap-2">
             <div>
-              <p class="text-xs font-extrabold text-white">Slot ${a.slot} · ${a.role}</p>
-              <p class="text-[11px] text-slate-400">${a.name}</p>
+              <div class="flex items-center gap-1.5">
+                <p class="text-xs font-extrabold text-white">Slot ${a.slot} · ${a.role}</p>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${isMemberSlot ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}">
+                  ${isMemberSlot ? 'Khusus Pengajuan Kas' : 'Admin Penuh'}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${a.name}</p>
             </div>
             ${canEditSlot ? `
-              <button onclick="openSlotPasswordModal('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-bold">
+              <button onclick="openSlotPasswordModal('${a.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-[11px] font-bold whitespace-nowrap">
                 Ubah Password
               </button>
-            ` : `<span class="text-[10px] text-slate-500 font-semibold">${isAdmin ? 'Slot Lain' : 'Terkunci'}</span>`}
+            ` : `<span class="text-[10px] text-slate-500 font-semibold whitespace-nowrap">${loggedIn ? 'Slot Lain' : 'Terkunci'}</span>`}
           </div>
         `;
       }).join("");
@@ -1042,7 +1206,19 @@
       });
     };
 
-    window.openAuthModal = () => document.getElementById("authModal").classList.remove("hidden");
+    window.openAuthModal = (defaultSlotId = "") => {
+      const sel = document.getElementById("loginSlotSelect");
+      if (defaultSlotId && sel) {
+        sel.value = defaultSlotId;
+      }
+      document.getElementById("loginError").classList.add("hidden");
+      document.getElementById("authModal").classList.remove("hidden");
+    };
+
+    window.openMemberSlotLogin = () => {
+      window.openAuthModal("slot_8");
+    };
+
     window.closeModal = (id) => document.getElementById(id).classList.add("hidden");
 
     window.verifyAdminLogin = () => {
@@ -1051,7 +1227,7 @@
       const found = state.admins.find(a => a.id === slotId && a.pass === pass);
       const errEl = document.getElementById("loginError");
       if (!found) {
-        errEl.textContent = "Password salah untuk slot pengurus ini!";
+        errEl.textContent = "Password salah untuk slot akses ini!";
         errEl.classList.remove("hidden");
         return;
       }
@@ -1120,6 +1296,7 @@
     };
 
     window.openAddMemberModal = () => {
+      if (!isFullAdmin()) return;
       document.getElementById("memberModalTitle").textContent = "Tambah Anggota Baru";
       document.getElementById("editMemberId").value = "";
       document.getElementById("mName").value = "";
@@ -1131,6 +1308,7 @@
     };
 
     window.openEditMember = (id) => {
+      if (!isFullAdmin()) return;
       const m = state.members.find(x => x.id === id);
       if (!m) return;
       const metrics = calcMemberMetrics(m);
@@ -1146,61 +1324,84 @@
 
     window.saveMember = async (e) => {
       e.preventDefault();
-      if (!state.currentAdmin) return;
-      const id = document.getElementById("editMemberId").value;
-      const { monthKey, daysInMonth } = getCurrentMonthInfo();
-      const targetCount = Math.min(daysInMonth, Math.max(0, Number(document.getElementById("mCheckedCount").value || 0)));
+      if (!isFullAdmin()) return;
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Menyimpan...";
+      }
 
-      let nextChecked = [];
-      if (id) {
-        const existing = state.members.find(x => x.id === id);
-        const currentChecked = existing ? getMemberCheckedDays(existing) : [];
-        if (targetCount <= currentChecked.length) {
-          nextChecked = currentChecked.slice(0, targetCount);
-        } else {
-          const set = new Set(currentChecked);
-          for (let d = 1; d <= daysInMonth && set.size < targetCount; d++) {
-            set.add(d);
+      try {
+        const id = document.getElementById("editMemberId").value;
+        const { monthKey, daysInMonth } = getCurrentMonthInfo();
+        const targetCount = Math.min(daysInMonth, Math.max(0, Number(document.getElementById("mCheckedCount").value || 0)));
+
+        let nextChecked = [];
+        if (id) {
+          const existing = state.members.find(x => x.id === id);
+          const currentChecked = existing ? getMemberCheckedDays(existing) : [];
+          if (targetCount <= currentChecked.length) {
+            nextChecked = currentChecked.slice(0, targetCount);
+          } else {
+            const set = new Set(currentChecked);
+            for (let d = 1; d <= daysInMonth && set.size < targetCount; d++) {
+              set.add(d);
+            }
+            nextChecked = Array.from(set).sort((a, b) => a - b);
           }
-          nextChecked = Array.from(set).sort((a, b) => a - b);
+        } else {
+          nextChecked = Array.from({ length: targetCount }, (_, i) => i + 1);
         }
-      } else {
-        nextChecked = Array.from({ length: targetCount }, (_, i) => i + 1);
-      }
 
-      const arrearsUIC = Math.max(0, daysInMonth - nextChecked.length) * DAILY_RATE;
-      const payload = {
-        name: document.getElementById("mName").value.trim(),
-        username: document.getElementById("mUser").value.trim(),
-        phone: document.getElementById("mPhone").value.trim(),
-        role: document.getElementById("mRole").value,
-        calendarMonth: monthKey,
-        checkedDays: nextChecked,
-        paidDays: nextChecked.length,
-        balance: nextChecked.length * DAILY_RATE,
-        arrears: arrearsUIC,
-        updatedAt: Date.now()
-      };
-      if (id) {
-        await updateDoc(doc(db, "members", id), payload);
-      } else {
-        payload.createdAt = Date.now();
-        await addDoc(collection(db, "members"), payload);
+        const arrearsUIC = Math.max(0, daysInMonth - nextChecked.length) * DAILY_RATE;
+        const payload = {
+          name: document.getElementById("mName").value.trim(),
+          username: document.getElementById("mUser").value.trim(),
+          phone: document.getElementById("mPhone").value.trim(),
+          role: document.getElementById("mRole").value,
+          calendarMonth: monthKey,
+          checkedDays: nextChecked,
+          paidDays: nextChecked.length,
+          balance: nextChecked.length * DAILY_RATE,
+          arrears: arrearsUIC,
+          updatedAt: Date.now()
+        };
+
+        if (id) {
+          await updateDoc(doc(db, "members", id), payload);
+        } else {
+          payload.createdAt = Date.now();
+          const newRef = doc(collection(db, "members"));
+          await setDoc(newRef, payload);
+        }
+
+        closeModal("memberModal");
+      } catch (err) {
+        console.error("Gagal menyimpan anggota:", err);
+        alert(`Gagal menyimpan ke server Firebase: ${err.code || err.message}`);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Simpan ke Database";
+        }
       }
-      closeModal("memberModal");
     };
 
     window.deleteMember = async (id, name) => {
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       if (confirm(`Hapus anggota "${name}" secara permanen dari database?`)) {
         await deleteDoc(doc(db, "members", id));
       }
     };
 
-    window.openTxModal = () => document.getElementById("txModal").classList.remove("hidden");
+    window.openTxModal = () => {
+      if (!isFullAdmin()) return;
+      document.getElementById("txModal").classList.remove("hidden");
+    };
+
     window.saveTransaction = async (e) => {
       e.preventDefault();
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       await addDoc(collection(db, "transactions"), {
         type: document.getElementById("txType").value,
         title: document.getElementById("txTitle").value.trim(),
@@ -1213,33 +1414,39 @@
 
     window.submitPayment = async (e) => {
       e.preventDefault();
+      if (!canSubmitPayment()) {
+        alert("Silakan login menggunakan Slot 8 (Member) terlebih dahulu untuk mengajukan pembayaran kas!");
+        window.openMemberSlotLogin();
+        return;
+      }
       if (!pendingProofBase64) {
         return alert("Silakan sertakan foto bukti pembayaran berformat .JPG terlebih dahulu!");
       }
+      const typedName = document.getElementById("payName").value.trim();
+      const selectedId = document.getElementById("payMemberSelect").value || "";
+      const matched = findMatchingMember(typedName, selectedId);
+
       await addDoc(collection(db, "submissions"), {
-        name: document.getElementById("payName").value.trim(),
+        memberId: matched ? matched.id : selectedId,
+        name: matched ? matched.name : typedName,
         amount: Number(document.getElementById("payAmount").value),
         note: document.getElementById("payNote").value.trim(),
         proofImage: pendingProofBase64,
+        submittedVia: state.currentAdmin?.role || "Slot 8 Member",
         status: "Menunggu",
         createdAt: Date.now()
       });
       e.target.reset();
       window.clearProofPreview();
-      alert("Pengajuan pembayaran beserta foto bukti terkirim (hanya dapat dilihat oleh Admin)!");
+      alert("Pengajuan pembayaran kas beserta foto bukti terkirim! Menunggu verifikasi Admin.");
     };
 
-    window.approveSubmission = async (id, name, amount) => {
-      if (!state.currentAdmin) return;
+    window.approveSubmission = async (id, name, amount, memberIdHint = "") => {
+      if (!isFullAdmin()) return;
       const bayar = Number(amount || 0);
-      const keyword = name.trim().toLowerCase();
       const { monthKey, daysInMonth } = getCurrentMonthInfo();
 
-      const matchedMember = state.members.find(m =>
-        m.name.trim().toLowerCase() === keyword ||
-        m.username.trim().toLowerCase() === keyword ||
-        m.username.trim().toLowerCase() === `@${keyword.replace(/^@/, "")}`
-      );
+      const matchedMember = findMatchingMember(name, memberIdHint);
 
       await runTransaction(db, async (transaction) => {
         const subRef = doc(db, "submissions", id);
@@ -1288,7 +1495,7 @@
         const txRef = doc(collection(db, "transactions"));
         transaction.set(txRef, {
           type: "income",
-          title: `Setoran Kas (${name})`,
+          title: `Setoran Kas (${matchedMember ? matchedMember.name : name})`,
           amount: bayar,
           isMemberDeposit: hasMember,
           by: state.currentAdmin.role,
@@ -1297,12 +1504,12 @@
       });
 
       if (!matchedMember) {
-        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" tidak ditemukan di daftar anggota sehingga ceklist kalender belum terisi otomatis.`);
+        alert(`Setoran ${formatUIC(bayar)} disetujui ke transaksi kas, namun nama "${name}" belum terdaftar di Manajemen Anggota sehingga ceklist kalender belum terisi otomatis.`);
       }
     };
 
     window.rejectSubmission = async (id, name) => {
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       if (!confirm(`Tolak pengajuan pembayaran dari "${name}"? Ceklist kalender dan tunggakan tidak akan diubah.`)) return;
 
       await updateDoc(doc(db, "submissions", id), {
@@ -1313,7 +1520,7 @@
     };
 
     window.resetDiagramKas = async () => {
-      if (!state.currentAdmin) return;
+      if (!isFullAdmin()) return;
       const konfirmasi = confirm(
         "Atur ulang Diagram Total Kas ke 0 UIC?\n\n" +
         "• Semua catatan Pemasukan & Pengeluaran akan dihapus\n" +
@@ -1331,5 +1538,59 @@
     };
 
     window.clearTransactionHistory = async () => {
-      if (!state.currentAdmin) return;
-      if (state.transactions.length === 0) return alert("His
+      if (!isFullAdmin()) return;
+      if (state.transactions.length === 0) return alert("Histori kas sudah kosong.");
+      if (!confirm(`Hapus semua (${state.transactions.length}) catatan di Histori Kas Terbaru?`)) return;
+
+      const batch = writeBatch(db);
+      state.transactions.forEach((t) => {
+        batch.delete(doc(db, "transactions", t.id));
+      });
+      await batch.commit();
+      alert("Histori kas berhasil dibersihkan!");
+    };
+
+    window.clearSubmissionHistory = async () => {
+      if (!isFullAdmin()) return;
+      if (state.submissions.length === 0) return alert("Riwayat pengajuan sudah kosong.");
+      if (!confirm(`Hapus semua (${state.submissions.length}) riwayat pengajuan pembayaran?`)) return;
+
+      const batch = writeBatch(db);
+      state.submissions.forEach((s) => {
+        batch.delete(doc(db, "submissions", s.id));
+      });
+      await batch.commit();
+      alert("Riwayat pengajuan berhasil dibersihkan!");
+    };
+
+    window.exportCSV = () => {
+      const rows = [["Nama", "Username", "Jabatan", "No HP", "Hari Ceklist", "Total Terbayar (UIC)", "Sisa Hari", "Tunggakan (UIC)"]];
+      state.members.forEach(m => {
+        const metrics = calcMemberMetrics(m);
+        rows.push([
+          m.name,
+          m.username,
+          m.role,
+          m.phone || "-",
+          `${metrics.checkedCount}/${metrics.daysInMonth}`,
+          metrics.paidUIC,
+          metrics.uncheckedCount,
+          metrics.arrearsUIC
+        ]);
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "LEGACYMAKERS_WEBKAS.csv";
+      a.click();
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+    updateAuthUI();
+  </script>
+</body>
+</html>
